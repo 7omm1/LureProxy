@@ -1,0 +1,38 @@
+{
+	admin off
+	skip_install_trust
+	auto_https disable_redirects
+}
+
+https://localhost {
+	tls internal
+
+	# Only explicitly selected fields are logged; query strings, headers and bodies
+	# are intentionally excluded. Never log request.uri, as it includes the query.
+	log {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				request delete
+				user_id delete
+				resp_headers delete
+			}
+		}
+	}
+
+	log_append client_ip {http.request.remote.host}
+	log_append method {http.request.method}
+	log_append path {http.request.orig_uri.path}
+
+	@decoy path /admin-old /backup.zip /.env
+	handle @decoy {
+		root * /srv/decoys
+		rewrite * /index.html
+		header Content-Type "text/html; charset=utf-8"
+		file_server
+	}
+	handle {
+		reverse_proxy origin:8000
+	}
+}

@@ -1,0 +1,35 @@
+services:
+  proxy:
+    image: caddy:2.10.2-alpine
+    ports:
+      - "127.0.0.1:${LUREPROXY_PORT:-8443}:443"
+    volumes:
+      - ./proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./decoys:/srv/decoys:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - origin
+    networks:
+      - edge
+      - backend
+    restart: unless-stopped
+  origin:
+    image: python:3.13-alpine
+    command: ["python", "-u", "/app/server.py"]
+    volumes:
+      - ./examples/server.py:/app/server.py:ro
+    networks:
+      - backend
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+networks:
+  edge: {}
+  backend:
+    internal: true
+volumes:
+  caddy_data: {}
+  caddy_config: {}
