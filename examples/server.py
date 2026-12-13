@@ -3,6 +3,23 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 
 class Handler(BaseHTTPRequestHandler):
+    def do_POST(self):
+        try:
+            length = int(self.headers.get("Content-Length", ""))
+        except ValueError:
+            self.send_error(411)
+            return
+        if length < 0:
+            self.send_error(400)
+            return
+        while length:
+            chunk = self.rfile.read(min(length, 64 * 1024))
+            if not chunk:
+                return
+            length -= len(chunk)
+        self.send_response(204)
+        self.end_headers()
+
     def do_GET(self):
         body = b"LureProxy example origin\n"
         self.send_response(200)

@@ -13,6 +13,60 @@ for attempt in $(seq 1 40); do
 done
 origin=$(curl -ksS --fail "https://localhost:${LUREPROXY_PORT}/")
 [[ "$origin" == 'LureProxy example origin' ]]
+# Assert the negotiated protocol so an HTTP/2 fallback cannot pass the test.
+header_response() {
+  local version=$1 size=$2 padding
+  printf -v padding '%*s' "$size" ''
+  printf 'X-Test-Padding: %s\n' "${padding// /x}" |
+    curl -ksS --max-time 5 "--http${version}" --header @- \
+      --write-out '\n%{http_version} %{http_code}' "https://localhost:${LUREPROXY_PORT}/"
+}
+for version in 1.1 2; do
+  result=$(header_response "$version" 8192)
+  [[ "$result" == "LureProxy example origin"$'\n\n'"${version} 200" ]]
+done
+result=$(header_response 1.1 65536)
+[[ "$result" == *$'\n1.1 431' ]]
+
+body_status() {
+  head -c "$1" /dev/zero |
+    curl -ksS --max-time 10 --http1.1 -H 'Expect:' --data-binary @- \
+      -o /dev/null -w '%{http_code}' "https://localhost:${LUREPROXY_PORT}/"
+}
+[[ "$(body_status 1048576)" == '204' ]]
+[[ "$(body_status 1048577)" == '413' ]]
+
+python3 - "$LUREPROXY_PORT" <<'PY'
+import socket
+import ssl
+import sys
+import time
+
+context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+context.check_hostname = False
+context.verify_mode = ssl.CERT_NONE
+
+
+def check_read_timeout(request, minimum, maximum):
+    with socket.create_connection(("127.0.0.1", int(sys.argv[1])), timeout=maximum) as tcp:
+        with context.wrap_socket(tcp, server_hostname="localhost") as client:
+            start = time.monotonic()
+            client.sendall(request)
+            try:
+                while client.recv(4096):
+                    pass
+            except ConnectionResetError:
+                pass
+            elapsed = time.monotonic() - start
+            assert minimum <= elapsed <= maximum, f"Unexpected close after {elapsed:.2f}s"
+
+
+check_read_timeout(b"GET / HTTP/1.1\r\nHost: localhost\r\n", 4, 10)
+check_read_timeout(
+    b"POST / HTTP/1.1\r\nHost: localhost\r\nContent-Length: 2\r\n\r\nx", 13, 22
+)
+PY
+
 decoy=$(curl -ksS --fail -H 'Cookie: session=secret-cookie-xyz' -H 'Authorization: Bearer secret-token-xyz' "https://localhost:${LUREPROXY_PORT}/admin-old?secret=secret-query-xyz")
 [[ "$decoy" == *'The requested resource is unavailable.'* ]]
 for route in /backup.zip /.env; do
@@ -31,6 +85,37 @@ origin_id=$(docker compose ps -q origin)
 [[ "$(docker inspect --format '{{len .NetworkSettings.Networks}}' "$origin_id")" == '1' ]]
 [[ "$(docker network inspect --format '{{.Internal}}' "${COMPOSE_PROJECT_NAME}_backend")" == 'true' ]]
 [[ "$(docker inspect --format '{{range $name, $_ := .NetworkSettings.Networks}}{{$name}}{{end}}' "$origin_id")" == "${COMPOSE_PROJECT_NAME}_backend" ]]
+
+# Probe from edge with the same Docker DNS and routing available to its peers.
+origin_ip=$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$origin_id")
+[[ -n "$origin_ip" ]]
+probe_image=$(docker inspect --format '{{.Image}}' "$origin_id")
+docker run --rm -i --network "${COMPOSE_PROJECT_NAME}_edge" "$probe_image" python - "$origin_ip" <<'PY'
+import errno
+import socket
+import sys
+
+with socket.create_connection(("proxy", 443), timeout=3):
+    pass
+
+try:
+    socket.getaddrinfo("origin", 8000, type=socket.SOCK_STREAM)
+except socket.gaierror as error:
+    if error.errno != socket.EAI_NONAME:
+        raise
+else:
+    raise SystemExit("Origin name resolves from edge")
+
+try:
+    with socket.create_connection((sys.argv[1], 8000), timeout=3):
+        raise SystemExit("Origin port is reachable from edge")
+except TimeoutError:
+    pass
+except OSError as error:
+    if error.errno not in {errno.ECONNREFUSED, errno.EHOSTUNREACH, errno.ENETUNREACH}:
+        raise
+PY
+
 # Structured log writes can be asynchronous; poll briefly.
 for attempt in $(seq 1 20); do
   logs=$(docker compose logs --no-color proxy)

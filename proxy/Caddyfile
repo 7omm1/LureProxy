@@ -2,6 +2,13 @@
 	admin off
 	skip_install_trust
 	auto_https disable_redirects
+	servers {
+		max_header_size 32KiB
+		timeouts {
+			read_header 5s
+			read_body 15s
+		}
+	}
 }
 
 https://localhost {
@@ -33,6 +40,9 @@ https://localhost {
 		file_server
 	}
 	handle {
+		request_body {
+			max_size 1MiB
+		}
 		reverse_proxy origin:8000
 	}
 }
