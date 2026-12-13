@@ -70,6 +70,8 @@ Abre `http://127.0.0.1:8090` e inicia sesión como `lureproxy` con la contraseñ
 
 Si ejecutas el recolector, el panel muestra la última observación de Caddy y del origen en Docker Compose, junto con el estado de la captura. La hora UTC indica cuándo se tomó la muestra. Para una captura periódica, el panel marca que faltan lecturas después de dos intervalos más cinco segundos. La disponibilidad por HTTP se comprueba por separado.
 
+La pestaña **Reglas** muestra la versión confirmada, la vigencia de sus reglas y los 30 intentos de publicación más recientes. Para consultarlos, inicia el panel con la misma variable `LUREPROXY_PUBLISH_STATE` del publicador local. La [decisión 0002](docs/decisiones/0002-publicacion-bloqueos.md) explica cómo usar ese directorio y publicar cambios desde la línea de comandos.
+
 ## Límites
 
 El proxy configura un presupuesto de 32 KiB para las cabeceras de solicitud. La prueba de integración comprueba que una cabecera de 8 KiB pasa al origen por HTTP/1.1 y HTTP/2, y que una de 64 KiB recibe HTTP 431 por HTTP/1.1. Para ejecutarla, curl debe incluir soporte HTTP/2.

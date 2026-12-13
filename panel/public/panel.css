@@ -10,6 +10,10 @@ body { margin: 0; }
 .shell { width: min(100% - 2.5rem, 86rem); margin-inline: auto; }
 .masthead { background: #172538; color: #f2f8fb; }
 .masthead .shell { display: flex; align-items: center; gap: .65rem; min-height: 3.75rem; font-weight: 750; }
+.masthead nav { display: flex; gap: 1rem; margin-left: auto; font-size: .9rem; }
+.masthead nav a { color: #d9e7ee; text-decoration: none; }
+.masthead nav a[aria-current="page"], .masthead nav a:hover { color: #fff; text-decoration: underline; text-underline-offset: .35rem; }
+.masthead nav a:focus-visible { outline-color: #62d8bf; }
 .mark { width: .85rem; height: .85rem; border: 3px solid #62d8bf; border-radius: 50%; }
 main { padding-block: 2rem 3rem; }
 h1 { font-size: clamp(1.65rem, 4vw, 2.35rem); line-height: 1.15; margin: 0 0 1.35rem; letter-spacing: -.025em; }

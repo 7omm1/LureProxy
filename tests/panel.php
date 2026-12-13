@@ -13,6 +13,7 @@ function expect(bool $condition, string $message): void
 }
 
 $file = tempnam(sys_get_temp_dir(), 'lureproxy-panel-');
+$state = $file.'.publisher';
 $password = bin2hex(random_bytes(24));
 try {
     $db = new PDO('sqlite:'.$file);
@@ -76,7 +77,53 @@ try {
     $app['config']->set('panel.database', $file.'.missing');
     expect($request('/', $password)->getStatusCode() === 503, 'The missing database did not fail closed');
     expect(!file_exists($file.'.missing'), 'The panel created an event database');
+
+    expect($request('/reglas')->getStatusCode() === 401, 'Publication history was visible without credentials');
+    expect($request('/reglas', $password, '192.0.2.10')->getStatusCode() === 403, 'Publication history accepted an external client');
+    $app['config']->set('panel.publish_state', $state);
+    expect(str_contains($request('/reglas', $password)->getContent(), 'aún no está disponible'), 'Missing publisher state was not handled');
+    mkdir($state, 0700);
+    foreach (['v0-base', 'v2-confirmed', 'v3-failed', 'v3-pending'] as $name) {
+        mkdir($state.'/'.$name, 0700);
+    }
+    $rules = [
+        ['id' => 'live', 'path' => '/live-rule', 'ip' => '::1', 'except_ips' => ['::/128'], 'expires_at' => $now + 600],
+        ['id' => 'expired', 'path' => '/expired-rule', 'ip' => '127.0.0.1', 'except_ips' => [], 'expires_at' => $now - 600],
+    ];
+    file_put_contents($state.'/v0-base/proposal.json', 'null');
+    file_put_contents($state.'/v2-confirmed/proposal.json', json_encode([
+        'base_version' => 1, 'author' => 'operator', 'reason' => 'Restore <known> rules', 'rules' => $rules, 'rollback_to' => 0,
+    ]));
+    file_put_contents($state.'/v2-confirmed/caddy.json', 'internal-configuration-secret');
+    foreach (['v3-failed', 'v3-pending'] as $name) {
+        file_put_contents($state.'/'.$name.'/proposal.json', '{"base_version":2,"author":"operator","reason":"New test","rules":[]}');
+    }
+    file_put_contents($state.'/v3-failed/result', "rolled back\n");
+    symlink('v2-confirmed', $state.'/current');
+    symlink('v3-pending', $state.'/pending');
+
+    $history = $request('/reglas', $password);
+    expect($history->getStatusCode() === 200, 'Publication history did not render');
+    expect($history->headers->hasCacheControlDirective('no-store'), 'Publication history allows caching');
+    $html = $history->getContent();
+    foreach (['Versión confirmada  · v2', '/live-rule', 'Vigente', '/expired-rule', 'Vencida', 'Restore &lt;known&gt; rules', 'Revertida', 'Pendiente', 'v0'] as $value) {
+        expect(str_contains($html, $value), 'History omitted '.$value);
+    }
+    expect(!str_contains($html, 'internal-configuration-secret'), 'History exposed the internal Caddy configuration');
     echo "Panel tests passed.\n";
 } finally {
     unlink($file);
+    if (is_dir($state)) {
+        foreach (new FilesystemIterator($state) as $entry) {
+            if ($entry->isLink() || !$entry->isDir()) {
+                unlink($entry->getPathname());
+                continue;
+            }
+            foreach (new FilesystemIterator($entry->getPathname()) as $artifact) {
+                unlink($artifact->getPathname());
+            }
+            rmdir($entry->getPathname());
+        }
+        rmdir($state);
+    }
 }

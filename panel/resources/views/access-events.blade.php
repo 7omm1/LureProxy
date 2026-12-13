@@ -7,9 +7,7 @@
     <link rel="stylesheet" href="/panel.css">
 </head>
 <body>
-    <header class="masthead">
-        <div class="shell"><span class="mark" aria-hidden="true"></span> LureProxy</div>
-    </header>
+    @include('panel-header')
     <main class="shell">
         <h1>Accesos recientes</h1>
         <section class="services" aria-labelledby="services-title">
