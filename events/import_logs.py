@@ -75,6 +75,7 @@ def access_event(line, site):
 def import_snapshot(database, stream, site):
     database.executescript(SCHEMA)
     counts = dict(imported=0, duplicate=0, ignored=0, invalid=0)
+    latest = None
     for number, line in enumerate(iter(lambda: stream.readline(MAX_LOG_LINE + 1), b""), 1):
         if len(line) > MAX_LOG_LINE:
             while line and not line.endswith(b"\n"):
@@ -89,6 +90,8 @@ def import_snapshot(database, stream, site):
                 if event is None:
                     counts["ignored"] += 1
                 else:
+                    if latest is None or event[1] > latest:
+                        latest = event[1]
                     insert = database.execute(
                         "INSERT INTO access_events "
                         "(event_key, occurred_at, site, client_ip, method, path, status, rule_id) "
@@ -99,7 +102,7 @@ def import_snapshot(database, stream, site):
         if number % 500 == 0:
             database.commit()
     database.commit()
-    return counts
+    return counts, latest
 
 
 def main():
@@ -112,7 +115,7 @@ def main():
     os.umask(0o077)
     try:
         with sqlite3.connect(args.database) as database:
-            counts = import_snapshot(database, sys.stdin.buffer, args.site)
+            counts, _ = import_snapshot(database, sys.stdin.buffer, args.site)
     except (OSError, sqlite3.Error) as error:
         sys.exit(f"Import failed: {error}")
     print(json.dumps(counts))

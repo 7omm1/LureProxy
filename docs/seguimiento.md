@@ -12,13 +12,13 @@ La fase 0 corre en local con Docker Compose. Caddy 2.10.2 escucha en `127.0.0.1`
 - **Rotación.** Docker usa un umbral de 10 MB y conserva hasta tres archivos. Con un umbral de 4 KB comprobé que el evento reciente permanece y el marcador anterior sale de la rotación. Repetí la prueba con el umbral habitual y 12 600 solicitudes con rutas sintéticas largas. Los tres archivos sumaron 25,8 MB, 21,6 MB y 27,3 MB al terminar cada tanda.
 - **Cabeceras.** Caddy tiene un presupuesto de 32 KiB. La prueba automatizada confirma que una cabecera de 8 KiB llega al origen con HTTP/1.1 y HTTP/2, y que una de 64 KiB recibe `431` con HTTP/1.1. En una comprobación local aparte, Caddy anunció 33 088 bytes con `SETTINGS_MAX_HEADER_LIST_SIZE` y cerró la conexión HTTP/2 con `GOAWAY` y `PROTOCOL_ERROR` al recibir cinco cabeceras de 8 KiB.
 - **Lectura y cuerpo.** La prueba local por HTTP/1.1 confirma el cierre de solicitudes con cabeceras o cuerpo incompletos con los plazos configurados de 5 s y 15 s. Al enviar un `POST` con `Content-Length`, el origen acepta exactamente 1 MiB y el proxy responde `413` al añadir un byte.
-- **Eventos en SQLite.** El importador de Python lee una instantánea de los accesos de Caddy, guarda los campos del panel y evita duplicados al repetir la importación. La prueba usa registros del proxy en Compose y comprueba también que se descarten las líneas inválidas y los valores de consulta.
+- **Eventos en SQLite.** El importador de Python lee los accesos de Caddy y evita duplicados si se repite una lectura. El recolector puede ejecutarse a intervalos y guarda en SQLite el último punto de lectura exitoso de cada sitio. La prueba usa registros del proxy en Compose y comprueba que una ejecución nueva retome la captura sin duplicar eventos.
 
 ## Qué sigue
 
 La [decisión 0002](decisiones/0002-publicacion-bloqueos.md) define la recarga mediante un socket Unix privado. La prueba local aplicó un `403` para una ruta de prueba, conservó la regla al rechazar una configuración inválida y recuperó el `200` al volver a la base. Una segunda regla recuperó el `200` al vencer sin otra recarga, con Caddy evaluando la hora en cada solicitud.
 
-1. Conectar el panel privado a SQLite y automatizar la captura de eventos. El importador actual procesa los registros que Docker aún conserva cuando se le ejecuta.
+1. Conectar el panel privado a SQLite. El recolector local puede mantener la base actualizada mientras se ejecuta y Docker conserve los registros fuente.
 2. Integrar el publicador local con el panel privado. El publicador recupera la última versión confirmada tras una operación interrumpida, restaura las reglas vigentes de una versión anterior y consulta la configuración activa de Caddy si falla el comando de recarga.
 3. Medir cuánto tiempo se conservan los registros con tráfico representativo durante una ejecución prolongada.
 

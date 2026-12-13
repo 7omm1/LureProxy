@@ -190,6 +190,29 @@ with sqlite3.connect(sys.argv[1]) as db:
 assert b"discard-me" not in Path(sys.argv[1]).read_bytes()
 PY
 
+collect=(python3 events/collect.py --database "$scratch/collector.sqlite" --site integration)
+"${collect[@]}" >/dev/null
+curl -kfsS "https://localhost:${LUREPROXY_PORT}/collection-resume-check" >/dev/null
+for attempt in $(seq 1 20); do
+  result=$("${collect[@]}")
+  [[ "$result" == *'"imported": 1'* ]] && break
+  sleep 1
+done
+replay=$("${collect[@]}")
+python3 - "$scratch/collector.sqlite" "$result" "$replay" <<'PY'
+import json
+import sqlite3
+import sys
+
+resumed, replayed = map(json.loads, sys.argv[2:])
+assert resumed["imported"] == 1, resumed
+assert replayed["imported"] == 0 and replayed["duplicate"] > 0, replayed
+with sqlite3.connect(sys.argv[1]) as db:
+    events = db.execute("SELECT occurred_at FROM access_events WHERE path = '/collection-resume-check'").fetchall()
+    checkpoint = db.execute("SELECT latest FROM collection_checkpoints WHERE site = 'integration'").fetchall()
+    assert len(events) == 1 and checkpoint == events, (events, checkpoint)
+PY
+
 # Origin never emits request logs, but prove decoys bypass it by stopping it.
 docker compose stop origin >/dev/null
 curl -ksS --fail "https://localhost:${LUREPROXY_PORT}/.env" | grep -Fq 'The requested resource is unavailable.'

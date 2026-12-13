@@ -45,6 +45,14 @@ docker compose logs --timestamps --no-log-prefix --no-color proxy |
 
 El importador informa cuántos eventos insertó, cuántos ya estaban en la base y cuántas líneas ignoró o descartó. Guarda la hora UTC de Docker, el sitio, la IP de conexión, el método, la ruta sin consulta, el estado y el identificador de regla cuando existe. La base SQLite se conserva hasta que se elimine por separado de los registros de Docker.
 
+Para recogerlos continuamente en un proceso local, ejecuta el recolector desde el mismo proyecto Compose. Reutiliza la base y el identificador de sitio al reiniciarlo.
+
+```bash
+python3 events/collect.py --database "$event_db" --site local --interval 15
+```
+
+Sin `--interval`, el comando hace una sola lectura. El recolector guarda el último punto de lectura exitoso por sitio y vuelve a leer un tramo corto al reanudar. Los registros que Docker haya rotado antes de la captura quedan fuera de la base.
+
 ## Límites
 
 El proxy configura un presupuesto de 32 KiB para las cabeceras de solicitud. La prueba de integración comprueba que una cabecera de 8 KiB pasa al origen por HTTP/1.1 y HTTP/2, y que una de 64 KiB recibe HTTP 431 por HTTP/1.1. Para ejecutarla, curl debe incluir soporte HTTP/2.
