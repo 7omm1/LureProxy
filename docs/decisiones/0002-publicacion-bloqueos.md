@@ -21,8 +21,20 @@ Caddy evalúa `int({time.now.unix}) < vencimiento` en cada solicitud. El publica
 
 El primer bloqueo usará la dirección de la conexión. Si Docker agrupa las conexiones bajo la IP de su puerta de enlace, esa señal se limita a observación. Los rechazos se registrarán con el identificador de regla y estado `403`, respetando el filtrado de datos del registro de acceso.
 
-## Prueba local
+## Publicador local
 
-`bash tests/reload.sh` habilita un socket dentro de un proyecto Compose aislado. Valida y carga una regla que devuelve `403` para una ruta desde el propio contenedor, verifica que otra ruta y el acceso desde el host siguen disponibles, comprueba que Caddy rechaza una configuración inválida y vuelve a cargar la base.
+El publicador experimental serializa las operaciones mediante un bloqueo de archivo. Guarda la propuesta y la configuración adaptada por intento, valida la candidata con Caddy y recarga por el socket privado. Las comprobaciones HTTP se ejecutan desde el contenedor. Si fallan, recarga la versión confirmada. Si una operación quedó pendiente, el siguiente intento vuelve a cargar la versión confirmada antes de comprobar la versión de partida. El arranque del proxy lee el mismo puntero `current` del directorio de estado.
 
-La prueba simula la confirmación guardando una configuración en el volumen de Caddy después de comprobar las rutas. Aplica otra configuración sin confirmarla y recrea el contenedor. El proxy arranca con la configuración guardada y vuelve a devolver `403`. Luego valida y carga una candidata generada desde JSON, comprueba el bloqueo de la ruta exacta y el acceso desde una dirección exceptuada, y confirma la candidata. La ruta bloqueada pasa de `403` a `200` al vencer sin otra recarga y sigue devolviendo `200` tras recrear el contenedor. Queda pendiente integrar la confirmación y la reconciliación de versiones en el publicador.
+El overlay es opcional y usa un directorio privado de estado por proyecto. Para un ensayo aislado, crea uno con `mktemp -d` y conserva el mismo valor en `LUREPROXY_PUBLISH_STATE` al publicar y al recrear el contenedor. La primera propuesta usa `base_version: 0`. Las reglas de prueba deben coincidir con la IP de conexión de la sonda dentro del contenedor.
+
+```bash
+export LUREPROXY_PUBLISH_STATE=$(mktemp -d)
+export COMPOSE_PROJECT_NAME=lureproxy-publisher-local
+export LUREPROXY_PORT=18443
+docker compose -f compose.yaml -f proxy/publisher.compose.yaml up -d
+python3 proxy/publish.py --compose-file compose.yaml \
+  --compose-file proxy/publisher.compose.yaml --allow-path / \
+  --block-path /reload-check < propuesta.json
+```
+
+`bash tests/reload.sh` comprueba la recarga, el rechazo de propuestas obsoletas, la reversión si falla una comprobación HTTP y la recuperación de una operación pendiente. También verifica la ruta exacta, las excepciones, el vencimiento y la recuperación de la versión confirmada al recrear el contenedor tras una recarga sin confirmar. Quedan pendientes la consulta de la configuración activa cuando la respuesta sea ambigua y la reversión por versión desde el panel.

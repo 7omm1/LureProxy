@@ -3,28 +3,15 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export COMPOSE_PROJECT_NAME="lureproxy-reload-${RANDOM}-$$"
 export LUREPROXY_PORT="${LUREPROXY_TEST_PORT:-18443}"
-override=$(mktemp)
-compose=(docker compose -f compose.yaml -f "$override")
+export LUREPROXY_PUBLISH_STATE
+LUREPROXY_PUBLISH_STATE=$(mktemp -d)
+overlay=proxy/publisher.compose.yaml
+compose=(docker compose -f compose.yaml -f "$overlay")
 cleanup() {
   "${compose[@]}" down -v --remove-orphans >/dev/null 2>&1 || true
-  rm -f "$override"
+  rm -rf "$LUREPROXY_PUBLISH_STATE"
 }
 trap cleanup EXIT
-
-# Enable administration only in this isolated Compose project.
-cat >"$override" <<'YAML'
-services:
-  proxy:
-    command:
-      - /bin/sh
-      - -ec
-      - |
-        mkdir -p -m 700 /run/lureproxy
-        sed 's|admin off|admin unix//run/lureproxy/admin.sock|' /etc/caddy/Caddyfile > /run/lureproxy/base.caddy
-        config=/run/lureproxy/base.caddy
-        if [ -f /config/confirmed.caddy ]; then config=/config/confirmed.caddy; fi
-        exec caddy run --config "$$config" --adapter caddyfile
-YAML
 
 "${compose[@]}" up -d
 status() {
@@ -91,23 +78,12 @@ validate base
 reload base
 status 200 /reload-check
 
-# Confirm the blocking config, then simulate a crash before confirming the
-# next reload. Recreating the container preserves only the Compose volumes.
-reload blocked
-status 403 /reload-check
-status 200 /
-"${compose[@]}" exec -T proxy cp /run/lureproxy/blocked.caddy /config/confirmed.caddy
-reload base
-status 200 /reload-check
-"${compose[@]}" up -d --force-recreate --no-deps proxy
-wait_for_proxy
-status 403 /reload-check
-
-# Caddy must stop enforcing the rule when it expires without another reload.
-expires_at=$(( $(date +%s) + 15 ))
-candidate=$(python3 proxy/render_candidate.py <<JSON
+publish=(python3 proxy/publish.py --compose-file compose.yaml --compose-file "$overlay"
+  --allow-path / --block-path /reload-check)
+expires_at=$(( $(date +%s) + 25 ))
+proposal=$(cat <<JSON
 {
-  "base_version": 1,
+  "base_version": 0,
   "author": "integration-test",
   "reason": "Verify a generated temporary rule and an exception",
   "rules": [
@@ -119,17 +95,49 @@ candidate=$(python3 proxy/render_candidate.py <<JSON
 }
 JSON
 )
-printf '%s\n' "$candidate" | "${compose[@]}" exec -T proxy sh -ec 'cat > /run/lureproxy/temporary.caddy'
-validate temporary
-reload temporary
+[[ "$("${publish[@]}" <<<"$proposal")" == 'Confirmed version 1' ]]
 status 403 /reload-check
 status 200 /reload-check-extra
 status 200 /
-"${compose[@]}" exec -T proxy cp /run/lureproxy/temporary.caddy /config/confirmed.caddy
+
+if failure=$("${publish[@]}" <<<"$proposal" 2>&1); then
+  echo 'Publisher accepted a stale proposal' >&2
+  exit 1
+fi
+[[ "$failure" == *'stale proposal, expected base_version 1'* ]]
+
+# A valid reload with a failed HTTP check must restore the confirmed version.
+if failure=$("${publish[@]}" 2>&1 <<'JSON'
+{"base_version":1,"author":"integration-test","reason":"Force a failed block check","rules":[]}
+JSON
+); then
+  echo 'Publisher confirmed a configuration after a failed probe' >&2
+  exit 1
+fi
+[[ "$failure" == *'expected HTTP 403 for /reload-check'* ]]
+status 403 /reload-check
+
+# Simulate an interrupted publication after reload and before confirmation.
+attempts=("$LUREPROXY_PUBLISH_STATE"/v2-*)
+ln -s "${attempts[0]##*/}" "$LUREPROXY_PUBLISH_STATE/pending"
+reload base
+status 200 /reload-check
+if failure=$("${publish[@]}" <<<"$proposal" 2>&1); then
+  echo 'Publisher accepted a stale proposal after recovery' >&2
+  exit 1
+fi
+[[ "$failure" == *'stale proposal, expected base_version 1'* ]]
+[[ ! -L "$LUREPROXY_PUBLISH_STATE/pending" ]]
+status 403 /reload-check
+
+# Caddy must stop enforcing the rule when it expires without another reload.
 while (( $(date +%s) < expires_at )); do
   sleep 1
 done
 status 200 /reload-check
+# Simulate an unconfirmed reload before the next container startup.
+reload blocked
+status 403 /reload-check
 "${compose[@]}" up -d --force-recreate --no-deps proxy
 wait_for_proxy
 status 200 /reload-check

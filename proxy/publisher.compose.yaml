@@ -1,0 +1,17 @@
+services:
+  proxy:
+    volumes:
+      - type: bind
+        source: ${LUREPROXY_PUBLISH_STATE:?Set LUREPROXY_PUBLISH_STATE to a dedicated state directory}
+        target: /publisher
+        read_only: true
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        mkdir -p -m 700 /run/lureproxy
+        sed 's|admin off|admin unix//run/lureproxy/admin.sock|' /etc/caddy/Caddyfile > /run/lureproxy/base.caddy
+        if [ -f /publisher/current/caddy.json ]; then
+          exec caddy run --config /publisher/current/caddy.json
+        fi
+        exec caddy run --config /run/lureproxy/base.caddy --adapter caddyfile
