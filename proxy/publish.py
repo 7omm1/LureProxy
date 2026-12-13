@@ -33,8 +33,25 @@ def adapt(compose, caddyfile):
 
 
 def reload_config(compose, config):
-    compose_command(compose, "timeout", "10", "caddy", "reload", "--address", SOCKET,
-                    "--config", "-", data=config)
+    try:
+        compose_command(compose, "timeout", "10", "caddy", "reload", "--address", SOCKET,
+                        "--config", "-", data=config)
+    except (OSError, RuntimeError, subprocess.SubprocessError) as reload_error:
+        try:
+            active = compose_command(
+                compose, "curl", "--disable", "--fail", "--silent", "--show-error",
+                "--max-time", "5", "--unix-socket", SOCKET.removeprefix("unix/"),
+                "http://localhost/config/",
+            )
+            matches = json.loads(active.stdout) == json.loads(config)
+        except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as query_error:
+            raise RuntimeError(
+                f"reload failed ({reload_error}); active configuration could not be read ({query_error})"
+            ) from query_error
+        if not matches:
+            raise RuntimeError(
+                f"reload failed ({reload_error}); active configuration differs from the requested configuration"
+            ) from reload_error
 
 
 def probe(compose, path, expected):

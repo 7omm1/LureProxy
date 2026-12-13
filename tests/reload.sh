@@ -143,10 +143,42 @@ fi
 JSON
 )" == 'Confirmed version 2' ]]
 status 200 /reload-check
-[[ "$("${publish[@]}" --rollback-to 1 <<'JSON'
+
+# Lose the command response either before or after Caddy receives the reload.
+export LUREPROXY_REAL_DOCKER
+LUREPROXY_REAL_DOCKER=$(command -v docker)
+test_bin="$LUREPROXY_PUBLISH_STATE/test-bin"
+mkdir "$test_bin"
+cat > "$test_bin/docker" <<'SH'
+#!/usr/bin/env bash
+set -euo pipefail
+for argument in "$@"; do
+  if [[ "$argument" == reload && -f "$LUREPROXY_PUBLISH_STATE/lost-reload" ]]; then
+    mode=$(cat "$LUREPROXY_PUBLISH_STATE/lost-reload")
+    rm "$LUREPROXY_PUBLISH_STATE/lost-reload"
+    if [[ "$mode" == applied ]]; then "$LUREPROXY_REAL_DOCKER" "$@"; fi
+    echo 'Simulated lost reload response' >&2
+    exit 124
+  fi
+done
+exec "$LUREPROXY_REAL_DOCKER" "$@"
+SH
+chmod +x "$test_bin/docker"
+restore_live=$(cat <<'JSON'
 {"base_version":2,"author":"integration-test","reason":"Restore the live rules in version 1"}
 JSON
-)" == 'Confirmed version 3' ]]
+)
+printf '%s\n' dropped > "$LUREPROXY_PUBLISH_STATE/lost-reload"
+if failure=$(PATH="$test_bin:$PATH" "${publish[@]}" --rollback-to 1 <<<"$restore_live" 2>&1); then
+  echo 'Publisher confirmed a reload that Caddy did not receive' >&2
+  exit 1
+fi
+[[ "$failure" == *'active configuration differs'* ]]
+status 200 /reload-check
+
+printf '%s\n' applied > "$LUREPROXY_PUBLISH_STATE/lost-reload"
+[[ "$(PATH="$test_bin:$PATH" "${publish[@]}" --rollback-to 1 <<<"$restore_live")" == 'Confirmed version 3' ]]
+[[ ! -e "$LUREPROXY_PUBLISH_STATE/lost-reload" ]]
 status 403 /reload-check
 
 # Caddy must stop enforcing the rule when it expires without another reload.
