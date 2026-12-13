@@ -95,7 +95,11 @@ proposal=$(cat <<JSON
 }
 JSON
 )
-[[ "$("${publish[@]}" <<<"$proposal")" == 'Confirmed version 1' ]]
+mkdir "$LUREPROXY_PUBLISH_STATE/requests"
+queued_publish=11111111111111111111111111111111
+printf '{"proposal":%s,"rollback_to":null}\n' "$proposal" > "$LUREPROXY_PUBLISH_STATE/requests/$queued_publish.json"
+[[ "$("${publish[@]}" --submission "$queued_publish")" == 'Confirmed version 1' ]]
+grep -Fq "\"submission_id\": \"$queued_publish\"" "$LUREPROXY_PUBLISH_STATE/current/proposal.json"
 status 403 /reload-check
 status 200 /reload-check-extra
 status 200 /
@@ -138,10 +142,12 @@ JSON
   exit 1
 fi
 [[ "$failure" == *'version 2 has not been confirmed'* ]]
-[[ "$("${publisher[@]}" --allow-path /reload-check --rollback-to 0 <<'JSON'
-{"base_version":1,"author":"integration-test","reason":"Restore base rules"}
+queued_rollback=22222222222222222222222222222222
+cat > "$LUREPROXY_PUBLISH_STATE/requests/$queued_rollback.json" <<'JSON'
+{"proposal":{"base_version":1,"author":"integration-test","reason":"Restore base rules"},"rollback_to":0}
 JSON
-)" == 'Confirmed version 2' ]]
+[[ "$("${publisher[@]}" --allow-path /reload-check --submission "$queued_rollback")" == 'Confirmed version 2' ]]
+grep -Fq "\"submission_id\": \"$queued_rollback\"" "$LUREPROXY_PUBLISH_STATE/current/proposal.json"
 status 200 /reload-check
 
 # Lose the command response either before or after Caddy receives the reload.

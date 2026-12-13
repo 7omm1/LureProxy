@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import stat
 import subprocess
 import sys
 import tempfile
@@ -96,7 +97,28 @@ def historical_rules(state, current, target, version, now):
     return [rule for rule in saved["rules"] if rule["expires_at"] > now]
 
 
-def publish(compose, state, proposal, allowed, blocked, rollback_to=None):
+def load_submission(state, submission_id):
+    if not re.fullmatch(r"[0-9a-f]{32}", submission_id):
+        raise ValueError("invalid submission identifier")
+    queue = state / "requests"
+    if queue.is_symlink():
+        raise ValueError("the submission queue must be a directory inside the state directory")
+    descriptor = os.open(queue / f"{submission_id}.json", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(descriptor, "rb") as request:
+        if not stat.S_ISREG(os.fstat(request.fileno()).st_mode):
+            raise ValueError("submission must be a regular file")
+        payload = request.read(300001)
+    if len(payload) > 300000:
+        raise ValueError("submission exceeds the local queue size limit")
+    envelope = json.loads(payload)
+    require_fields(envelope, {"proposal", "rollback_to"}, "submission")
+    rollback_to = envelope["rollback_to"]
+    if rollback_to is not None and (type(rollback_to) is not int or rollback_to < 0):
+        raise ValueError("rollback_to must be a nonnegative integer")
+    return envelope["proposal"], rollback_to
+
+
+def publish(compose, state, proposal, allowed, blocked, rollback_to=None, submission_id=None):
     state.mkdir(mode=0o700, exist_ok=True)
     with (state / "lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
@@ -135,7 +157,11 @@ def publish(compose, state, proposal, allowed, blocked, rollback_to=None):
             raise ValueError("a proposal with rules requires --block-path")
         config = adapt(compose, candidate)
         compose_command(compose, "caddy", "validate", "--config", "-", data=config)
-        record = proposal if rollback_to is None else {**proposal, "rollback_to": rollback_to}
+        record = dict(proposal)
+        if rollback_to is not None:
+            record["rollback_to"] = rollback_to
+        if submission_id is not None:
+            record["submission_id"] = submission_id
         directory = snapshot(state, version + 1, config, record)
         pending.symlink_to(directory.name, target_is_directory=True)
         try:
@@ -159,7 +185,9 @@ def main():
     parser.add_argument("--compose-file", action="append", required=True)
     parser.add_argument("--allow-path", required=True)
     parser.add_argument("--block-path")
-    parser.add_argument("--rollback-to", type=int, help="republish the unexpired rules of a confirmed version")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--rollback-to", type=int, help="republish the unexpired rules of a confirmed version")
+    source.add_argument("--submission", help="process a reviewed request saved by the panel")
     args = parser.parse_args()
     if args.rollback_to is not None and args.rollback_to < 0:
         parser.error("--rollback-to must be nonnegative")
@@ -173,8 +201,12 @@ def main():
     for file in args.compose_file:
         compose.extend(["-f", file])
     try:
-        version = publish(compose, Path(state), json.load(sys.stdin), args.allow_path,
-                          args.block_path, args.rollback_to)
+        if args.submission is None:
+            proposal, rollback_to = json.load(sys.stdin), args.rollback_to
+        else:
+            proposal, rollback_to = load_submission(Path(state), args.submission)
+        version = publish(compose, Path(state), proposal, args.allow_path,
+                          args.block_path, rollback_to, args.submission)
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
         sys.exit(f"Publication failed: {error}")
     print(f"Confirmed version {version}")

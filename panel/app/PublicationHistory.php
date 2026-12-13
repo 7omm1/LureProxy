@@ -2,11 +2,12 @@
 
 namespace App;
 
+use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 final class PublicationHistory
 {
-    public function __invoke(): Response
+    public function __invoke(Request $request): Response
     {
         $state = config('panel.publish_state');
         $directory = is_string($state) && str_starts_with($state, '/') ? realpath($state) : false;
@@ -49,11 +50,17 @@ final class PublicationHistory
             }, array_slice($attempts, 0, 30))));
         }
 
+        $submission = $request->query->all()['solicitud'] ?? null;
+        if (!is_string($submission) || !preg_match('/\A[a-f0-9]{32}\z/', $submission)
+            || $names === false || !is_file($directory.'/requests/'.$submission.'.json')) {
+            $submission = null;
+        }
         return response()->view('publication-history', [
             'available' => $names !== false,
             'confirmed' => $confirmed,
             'attempts' => $attempts,
             'now' => time(),
+            'submission' => $submission,
         ]);
     }
 

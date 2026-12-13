@@ -19,7 +19,8 @@ La fase 0 corre en local con Docker Compose. Caddy 2.10.2 escucha en `127.0.0.1`
 
 La [decisión 0002](decisiones/0002-publicacion-bloqueos.md) define la recarga mediante un socket Unix privado. La prueba local aplicó un `403` para una ruta de prueba, conservó la regla al rechazar una configuración inválida y recuperó el `200` al volver a la base. Una segunda regla recuperó el `200` al vencer sin otra recarga, con Caddy evaluando la hora en cada solicitud.
 
-1. Añadir al panel el envío de propuestas y solicitudes de reversión para el publicador local. La vista de reglas ya consulta la versión confirmada y el historial en modo de solo lectura.
-2. Medir cuánto tiempo se conservan los registros con tráfico representativo durante una ejecución prolongada.
+1. Medir cuánto tiempo se conservan los registros con tráfico representativo durante una ejecución prolongada.
+
+El panel ya recibe propuestas y solicitudes de reversión. El operador revisa cada solicitud guardada y la procesa con la CLI del publicador, que aplica las mismas validaciones y comprobaciones HTTP que para una propuesta directa.
 
 El proyecto empezó con el nombre GhostShield. Ahora uso LureProxy en el repositorio y la configuración. Queda por comprobar la disponibilidad del dominio y la marca antes de publicar.

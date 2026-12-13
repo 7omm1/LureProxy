@@ -39,6 +39,12 @@ a { color: #095f53; }
 .results { margin-top: 1.25rem; overflow: hidden; }
 .summary, .empty { padding: .9rem 1rem; margin: 0; font-size: .9rem; }
 .summary { font-weight: 700; }
+summary.summary { cursor: pointer; }
+.proposal-form { display: grid; gap: .85rem; padding: 0 1rem 1rem; max-width: 48rem; }
+.proposal-form button { justify-self: start; }
+.proposal-form textarea { font: .9rem ui-monospace, monospace; border: 1px solid #a8b8c4; border-radius: .4rem; padding: .55rem; resize: vertical; }
+.proposal-form p { margin: 0; font-size: .85rem; }
+.submission { padding: .8rem 1rem; border: 1px solid #9cd1c2; border-radius: .5rem; background: #e5f6ef; overflow-wrap: anywhere; }
 .empty { border-top: 1px solid #d8e1e7; color: #42586b; }
 .table-scroll { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; text-align: left; font-size: .875rem; }

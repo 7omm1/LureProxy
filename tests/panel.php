@@ -110,6 +110,39 @@ try {
         expect(str_contains($html, $value), 'History omitted '.$value);
     }
     expect(!str_contains($html, 'internal-configuration-secret'), 'History exposed the internal Caddy configuration');
+
+    $submit = static function (array $fields, ?string $origin, ?string $credential) use ($kernel) {
+        $server = ['REMOTE_ADDR' => '127.0.0.1'];
+        if ($origin !== null) {
+            $server['HTTP_ORIGIN'] = $origin;
+        }
+        if ($credential !== null) {
+            $server['HTTP_AUTHORIZATION'] = 'Basic '.base64_encode('lureproxy:'.$credential);
+        }
+        return $kernel->handle(Request::create('http://localhost/reglas/solicitudes', 'POST', $fields, server: $server));
+    };
+    $fields = ['operation' => 'publish', 'base_version' => '2', 'reason' => 'Review a new ruleset', 'rules' => '[]'];
+    expect($submit($fields, 'http://localhost', null)->getStatusCode() === 401, 'Unauthenticated submission was accepted');
+    expect($submit($fields, null, $password)->getStatusCode() === 403, 'Submission without an Origin was accepted');
+    expect($submit($fields, 'https://example.invalid', $password)->getStatusCode() === 403, 'Cross-origin submission was accepted');
+    expect($submit(array_replace($fields, ['base_version' => '1']), 'http://localhost', $password)->getStatusCode() === 409, 'A stale submission was accepted');
+    expect($submit(array_replace($fields, ['rules' => '{"id":"bad"}']), 'http://localhost', $password)->getStatusCode() === 422, 'A malformed ruleset was accepted');
+    expect(!file_exists($state.'/requests'), 'A rejected request created a queue');
+
+    $new = $submit($fields, 'http://localhost', $password);
+    expect($new->getStatusCode() === 303, 'The proposal was not queued');
+    $location = $new->headers->get('Location');
+    expect(preg_match('/solicitud=([a-f0-9]{32})$/', $location, $id) === 1, 'The proposal has no queue identifier');
+    $queued = json_decode(file_get_contents($state.'/requests/'.$id[1].'.json'), true);
+    expect($queued === ['proposal' => ['base_version' => 2, 'author' => 'lureproxy', 'reason' => $fields['reason'], 'rules' => []], 'rollback_to' => null], 'The queued proposal is incorrect');
+    expect(str_contains($request($location, $password)->getContent(), 'Solicitud guardada para revisión'), 'The queued proposal is not acknowledged');
+
+    $reversal = $submit(['operation' => 'rollback', 'base_version' => '2', 'reason' => 'Restore base', 'rollback_to' => '0'], 'http://localhost', $password);
+    expect($reversal->getStatusCode() === 303, 'The reversal was not queued');
+    preg_match('/solicitud=([a-f0-9]{32})$/', $reversal->headers->get('Location'), $id);
+    $queued = json_decode(file_get_contents($state.'/requests/'.$id[1].'.json'), true);
+    expect($queued === ['proposal' => ['base_version' => 2, 'author' => 'lureproxy', 'reason' => 'Restore base'], 'rollback_to' => 0], 'The queued rollback is incorrect');
+    expect(readlink($state.'/current') === 'v2-confirmed' && readlink($state.'/pending') === 'v3-pending', 'Queuing mutated publisher state');
     echo "Panel tests passed.\n";
 } finally {
     unlink($file);

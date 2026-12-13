@@ -43,4 +43,16 @@ Para restaurar las reglas de una versión confirmada, usa `--rollback-to N` y en
 
 `bash tests/reload.sh` comprueba la recarga, el rechazo de propuestas obsoletas, la reversión si falla una comprobación HTTP y la recuperación de una operación pendiente. También verifica la ruta exacta, las excepciones, el vencimiento y la recuperación de la versión confirmada al recrear el contenedor tras una recarga sin confirmar. Cubre la reversión manual antes y después del vencimiento y simula la pérdida de la respuesta antes y después de aplicar la recarga.
 
-La pestaña **Reglas** del panel local lee `current`, `pending` y el historial del mismo `LUREPROXY_PUBLISH_STATE`. Muestra los metadatos de la propuesta, la vigencia de las reglas y el resultado del intento. Las operaciones de publicación y reversión se ejecutan en la CLI del publicador.
+La pestaña **Reglas** del panel local lee `current`, `pending` y el historial del mismo `LUREPROXY_PUBLISH_STATE`. Para proponer un cambio, envía el conjunto completo de reglas como arreglo JSON. Para pedir una reversión, elige la versión a restaurar. El panel guarda la solicitud en `requests/<id>.json` con el autor autenticado y la versión confirmada que se mostró en el formulario. La solicitud permanece disponible para revisión.
+
+Desde el proyecto Compose del publicador, revisa el archivo por su identificador y procesa la solicitud con `--submission`. Este ejemplo corresponde a una propuesta que debe bloquear `/reload-check` y permitir `/`.
+
+```bash
+read -r request_id
+cat "$LUREPROXY_PUBLISH_STATE/requests/$request_id.json"
+python3 proxy/publish.py --compose-file compose.yaml \
+  --compose-file proxy/publisher.compose.yaml --allow-path / \
+  --block-path /reload-check --submission "$request_id"
+```
+
+Para una solicitud sin reglas vigentes, omite `--block-path` y comprueba la ruta que debe quedar accesible con `--allow-path`. El publicador vuelve a comprobar la versión de partida y registra el identificador de la solicitud junto con el resultado si llega a intentar la recarga.

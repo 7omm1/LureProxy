@@ -10,6 +10,9 @@
     @include('panel-header')
     <main class="shell">
         <h1>Reglas de bloqueo</h1>
+        @if ($submission)
+            <p class="submission" role="status">Solicitud guardada para revisión. Identificador <code>{{ $submission }}</code></p>
+        @endif
         <section class="results" aria-labelledby="confirmed-title">
             <h2 class="summary" id="confirmed-title">Versión confirmada @if ($confirmed) · v{{ $confirmed['version'] }} @endif</h2>
             @if (!$available)
@@ -40,6 +43,33 @@
                 </div>
             @endif
         </section>
+        @if ($available)
+            <details class="results">
+                <summary class="summary">Enviar una propuesta de reglas</summary>
+                <form class="proposal-form" action="/reglas/solicitudes" method="post">
+                    <input type="hidden" name="operation" value="publish">
+                    <input type="hidden" name="base_version" value="{{ $confirmed['version'] ?? 0 }}">
+                    <label>Motivo<input name="reason" maxlength="512" required></label>
+                    <label>Conjunto completo de reglas (JSON)
+                        <textarea name="rules" rows="7" required aria-describedby="rules-format"></textarea>
+                    </label>
+                    <p id="rules-format">Cada regla incluye <code>id</code>, <code>path</code>, <code>ip</code>, <code>except_ips</code> y <code>expires_at</code> en segundos Unix.</p>
+                    <button type="submit">Enviar propuesta</button>
+                </form>
+            </details>
+            @if ($confirmed)
+                <details class="results">
+                    <summary class="summary">Solicitar una reversión</summary>
+                    <form class="proposal-form" action="/reglas/solicitudes" method="post">
+                        <input type="hidden" name="operation" value="rollback">
+                        <input type="hidden" name="base_version" value="{{ $confirmed['version'] }}">
+                        <label>Versión a restaurar<input type="number" name="rollback_to" min="0" max="{{ $confirmed['version'] }}" required></label>
+                        <label>Motivo<input name="reason" maxlength="512" required></label>
+                        <button type="submit">Enviar solicitud</button>
+                    </form>
+                </details>
+            @endif
+        @endif
         <section class="results" aria-labelledby="history-title">
             <h2 class="summary" id="history-title">Intentos recientes</h2>
             @if (!$attempts)
@@ -49,7 +79,7 @@
                     <table>
                         <thead><tr>
                             <th scope="col">Hora UTC</th><th scope="col">Versión</th><th scope="col">Resultado</th>
-                            <th scope="col">Autor</th><th scope="col">Motivo</th><th scope="col">Origen de reversión</th>
+                            <th scope="col">Autor</th><th scope="col">Motivo</th><th scope="col">Origen de reversión</th><th scope="col">Solicitud</th>
                         </tr></thead>
                         <tbody>
                             @foreach ($attempts as $attempt)
@@ -58,6 +88,7 @@
                                     <td>v{{ $attempt['version'] }}</td><td>{{ $attempt['status'] }}</td>
                                     <td>{{ $attempt['proposal']['author'] ?? '—' }}</td><td class="path">{{ $attempt['proposal']['reason'] ?? '—' }}</td>
                                     <td>{{ isset($attempt['proposal']['rollback_to']) ? 'v'.$attempt['proposal']['rollback_to'] : '—' }}</td>
+                                    <td class="mono">{{ $attempt['proposal']['submission_id'] ?? '—' }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
