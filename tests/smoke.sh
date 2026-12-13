@@ -15,7 +15,15 @@ origin=$(curl -ksS --fail "https://localhost:${LUREPROXY_PORT}/")
 [[ "$origin" == 'LureProxy example origin' ]]
 decoy=$(curl -ksS --fail -H 'Cookie: session=secret-cookie-xyz' -H 'Authorization: Bearer secret-token-xyz' "https://localhost:${LUREPROXY_PORT}/admin-old?secret=secret-query-xyz")
 [[ "$decoy" == *'The requested resource is unavailable.'* ]]
+for route in /backup.zip /.env; do
+  curl -ksS --fail "https://localhost:${LUREPROXY_PORT}${route}" | grep -Fq 'The requested resource is unavailable.'
+done
+status=$(curl -ksS -o /dev/null -w '%{http_code}' -X POST -H 'X-Forwarded-For: 203.0.113.123' \
+  --data 'secret-body-xyz' "https://localhost:${LUREPROXY_PORT}/admin-old")
+[[ "$status" == '405' ]]
 [[ -z "$(docker compose port origin 8000 2>/dev/null)" ]]
+proxy_id=$(docker compose ps -q proxy)
+[[ "$(docker inspect --format '{{(index (index .NetworkSettings.Ports "443/tcp") 0).HostIp}}' "$proxy_id")" == '127.0.0.1' ]]
 # Structured log writes can be asynchronous; poll briefly.
 for attempt in $(seq 1 20); do
   logs=$(docker compose logs --no-color proxy)
@@ -23,7 +31,7 @@ for attempt in $(seq 1 20); do
   sleep 1
 done
 printf '%s\n' "$logs" | grep -Fq '"path":"/admin-old"'
-for secret in secret-cookie-xyz secret-token-xyz secret-query-xyz; do
+for secret in secret-cookie-xyz secret-token-xyz secret-query-xyz secret-body-xyz 203.0.113.123; do
   if printf '%s\n' "$logs" | grep -Fq "$secret"; then
     echo "Sensitive value found in proxy logs" >&2
     exit 1
