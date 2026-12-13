@@ -35,4 +35,4 @@ No hay limitación de peticiones, retención de registros por tiempo, interfaz d
 
 ## Documentación
 
-Consulta el [índice](docs/indice.md), el [plan](docs/plan.md) y el [seguimiento](docs/seguimiento.md). Las notas Markdown también se pueden abrir con Obsidian.
+Consulta el [índice](docs/indice.md), el [plan](docs/plan.md) y el [seguimiento](docs/seguimiento.md).

@@ -1,11 +1,7 @@
-# LureProxy — índice del proyecto
+# LureProxy
 
-Estas notas son archivos Markdown normales y se pueden abrir en Obsidian agregando la carpeta `LureProxy` como bóveda o incluyéndola dentro de una bóveda existente. No es necesario instalar Obsidian para leerlas.
-
-- [[plan|Plan del proyecto]]: objetivos, arquitectura, amenazas y fases.
-- [[threat-model|Modelo de amenazas de la fase 0]]: riesgos y límites del prototipo actual.
-- [[seguimiento|Seguimiento]]: avances comprobados, pendientes y próximo paso.
-- [[decisiones/0001-fase-cero|Decisión 0001: alcance de la fase 0]].
-- [README](../README.md): instalación y uso local.
-
-Las notas registran decisiones y avances, pero no sustituyen pruebas ni garantizan memoria automática entre conversaciones. Al retomar el trabajo, leer el seguimiento, las decisiones y el estado real del código.
+- [README](../README.md) — cómo levantar el prototipo y ejecutar las pruebas.
+- [Plan del proyecto](plan.md) — qué quiero resolver, cómo lo voy a construir y qué dejo para después.
+- [Seguimiento](seguimiento.md) — qué funciona hoy, qué he podido comprobar y qué falta.
+- [Modelo de amenazas](threat-model.md) — riesgos que estoy teniendo en cuenta desde la fase 0.
+- [Decisión 0001](decisiones/0001-fase-cero.md) — alcance del primer prototipo.
