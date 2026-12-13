@@ -24,6 +24,9 @@ status=$(curl -ksS -o /dev/null -w '%{http_code}' -X POST -H 'X-Forwarded-For: 2
 [[ -z "$(docker compose port origin 8000 2>/dev/null)" ]]
 proxy_id=$(docker compose ps -q proxy)
 origin_id=$(docker compose ps -q origin)
+[[ "$(docker inspect --format '{{.HostConfig.LogConfig.Type}}' "$proxy_id")" == 'json-file' ]]
+[[ "$(docker inspect --format '{{index .HostConfig.LogConfig.Config "max-size"}}' "$proxy_id")" == '10m' ]]
+[[ "$(docker inspect --format '{{index .HostConfig.LogConfig.Config "max-file"}}' "$proxy_id")" == '3' ]]
 [[ "$(docker inspect --format '{{(index (index .NetworkSettings.Ports "443/tcp") 0).HostIp}}' "$proxy_id")" == '127.0.0.1' ]]
 [[ "$(docker inspect --format '{{len .NetworkSettings.Networks}}' "$origin_id")" == '1' ]]
 [[ "$(docker network inspect --format '{{.Internal}}' "${COMPOSE_PROJECT_NAME}_backend")" == 'true' ]]

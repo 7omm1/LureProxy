@@ -1,6 +1,11 @@
 services:
   proxy:
     image: caddy:2.10.2-alpine
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     ports:
       - "127.0.0.1:${LUREPROXY_PORT:-8443}:443"
     volumes:

@@ -9,6 +9,7 @@
 - La prueba local ampliada comprobó las tres rutas señuelo, el enlace del puerto del proxy a `127.0.0.1`, la respuesta 405 a POST en el señuelo y la ausencia en los logs de un cuerpo y una cabecera `X-Forwarded-For` de prueba. Estas comprobaciones no constituyen una auditoría completa de aislamiento ni privacidad.
 - También comprueba que el origen solo pertenece a la red interna de backend y analiza el evento JSON del POST: estado, dirección observada distinta de la cabecera falsificada y ausencia de campos de solicitud y cabeceras de respuesta.
 - Con el origen detenido, el señuelo sigue respondiendo y el tráfico hacia el origen recibe 502; al reiniciar el origen, el proxy recupera el encaminamiento. Comprobado localmente con Docker Compose.
+- Docker configura la rotación de logs del proxy en tres archivos de hasta 10 MB; la prueba verifica la configuración, no una prueba de llenado ni una política de retención temporal.
 - El proxy se publica solo en localhost. No hay panel, reglas de bloqueo ni protección DDoS. No desplegar en Internet.
 
 ## Próximos pasos
