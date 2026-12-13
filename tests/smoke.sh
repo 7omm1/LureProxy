@@ -3,7 +3,11 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export COMPOSE_PROJECT_NAME="lureproxy-smoke-${RANDOM}"
 export LUREPROXY_PORT="${LUREPROXY_TEST_PORT:-18443}"
-cleanup() { docker compose down -v --remove-orphans >/dev/null 2>&1 || true; }
+scratch=$(mktemp -d)
+cleanup() {
+  docker compose down -v --remove-orphans >/dev/null 2>&1 || true
+  rm -rf "$scratch"
+}
 trap cleanup EXIT
 
 docker compose up -d
@@ -147,6 +151,45 @@ for secret in secret-cookie-xyz secret-token-xyz secret-query-xyz secret-body-xy
     exit 1
   fi
 done
+
+docker compose logs --no-color --no-log-prefix --timestamps proxy > "$scratch/access.log"
+import_logs=(python3 events/import_logs.py --database "$scratch/events.sqlite" --site integration)
+first_import=$("${import_logs[@]}" < "$scratch/access.log")
+python3 - "$scratch/access.log" <<'PY'
+from pathlib import Path
+import sys
+
+with Path(sys.argv[1]).open("ab") as snapshot:
+    snapshot.write(b"x" * (129 * 1024) + b"\n")
+    snapshot.write(b"invalid json\n")
+    snapshot.write(
+        b'2026-01-01T00:00:00.000000001Z {"logger":"http.log.access.log0",'
+        b'"client_ip":"::1","method":"GET","path":"/blocked?secret=discard-me",'
+        b'"status":403,"rule_id":"test-rule","request":{"headers":{"Cookie":["discard-me"]}}}\n'
+    )
+PY
+second_import=$("${import_logs[@]}" < "$scratch/access.log")
+python3 - "$scratch/events.sqlite" "$first_import" "$second_import" <<'PY'
+import json
+from pathlib import Path
+import sqlite3
+import sys
+
+first, second = map(json.loads, sys.argv[2:])
+assert first["imported"] > 1 and first["duplicate"] == 0, first
+assert second["imported"] == 1 and second["duplicate"] == first["imported"], second
+assert second["invalid"] == first["invalid"] + 2, (first, second)
+with sqlite3.connect(sys.argv[1]) as db:
+    assert db.execute("SELECT COUNT(*) FROM access_events").fetchone() == (first["imported"] + 1,)
+    assert db.execute(
+        "SELECT site, method, status FROM access_events WHERE path = '/admin-old' AND method = 'POST'"
+    ).fetchall() == [("integration", "POST", 405)]
+    assert db.execute("SELECT path, rule_id FROM access_events WHERE status = 403").fetchall() == [
+        ("/blocked", "test-rule")
+    ]
+assert b"discard-me" not in Path(sys.argv[1]).read_bytes()
+PY
+
 # Origin never emits request logs, but prove decoys bypass it by stopping it.
 docker compose stop origin >/dev/null
 curl -ksS --fail "https://localhost:${LUREPROXY_PORT}/.env" | grep -Fq 'The requested resource is unavailable.'

@@ -33,6 +33,18 @@ Para repetir la prueba con el umbral habitual de 10 MB, ejecuta `./tests/log-rot
 
 Para detener la instancia manual: `docker compose down`. Para eliminar también sus certificados de prueba: `docker compose down -v`.
 
+## Importación local de eventos
+
+Con el proxy en ejecución, usa Python 3 para importar los accesos que Docker conserva a una base SQLite. Reutiliza la misma base y el mismo identificador de sitio al repetir la importación.
+
+```bash
+event_db=$(mktemp -d)/events.sqlite
+docker compose logs --timestamps --no-log-prefix --no-color proxy |
+  python3 events/import_logs.py --database "$event_db" --site local
+```
+
+El importador informa cuántos eventos insertó, cuántos ya estaban en la base y cuántas líneas ignoró o descartó. Guarda la hora UTC de Docker, el sitio, la IP de conexión, el método, la ruta sin consulta, el estado y el identificador de regla cuando existe. La base SQLite se conserva hasta que se elimine por separado de los registros de Docker.
+
 ## Límites
 
 El proxy configura un presupuesto de 32 KiB para las cabeceras de solicitud. La prueba de integración comprueba que una cabecera de 8 KiB pasa al origen por HTTP/1.1 y HTTP/2, y que una de 64 KiB recibe HTTP 431 por HTTP/1.1. Para ejecutarla, curl debe incluir soporte HTTP/2.
