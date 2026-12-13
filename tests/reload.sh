@@ -19,9 +19,11 @@ services:
       - /bin/sh
       - -ec
       - |
-        mkdir -m 700 /run/lureproxy
+        mkdir -p -m 700 /run/lureproxy
         sed 's|admin off|admin unix//run/lureproxy/admin.sock|' /etc/caddy/Caddyfile > /run/lureproxy/base.caddy
-        exec caddy run --config /run/lureproxy/base.caddy --adapter caddyfile
+        config=/run/lureproxy/base.caddy
+        if [ -f /config/confirmed.caddy ]; then config=/config/confirmed.caddy; fi
+        exec caddy run --config "$$config" --adapter caddyfile
 YAML
 
 "${compose[@]}" up -d
@@ -34,10 +36,14 @@ status() {
     return 1
   fi
 }
-for attempt in $(seq 1 40); do
-  if status 200 /reload-check >/dev/null 2>&1; then break; fi
-  sleep 1
-done
+wait_for_proxy() {
+  for attempt in $(seq 1 40); do
+    if status 200 / >/dev/null 2>&1; then return; fi
+    sleep 1
+  done
+  status 200 /
+}
+wait_for_proxy
 status 200 /reload-check
 
 "${compose[@]}" exec -T proxy sh -ec '
@@ -85,19 +91,35 @@ validate base
 reload base
 status 200 /reload-check
 
+# Confirm the blocking config, then simulate a crash before confirming the
+# next reload. Recreating the container preserves only the Compose volumes.
+reload blocked
+status 403 /reload-check
+status 200 /
+"${compose[@]}" exec -T proxy cp /run/lureproxy/blocked.caddy /config/confirmed.caddy
+reload base
+status 200 /reload-check
+"${compose[@]}" up -d --force-recreate --no-deps proxy
+wait_for_proxy
+status 403 /reload-check
+
 # Caddy must stop enforcing the rule when it expires without another reload.
 expires_at=$(( $(date +%s) + 12 ))
 "${compose[@]}" exec -T proxy sh -ec '
   sed "/remote_ip 127.0.0.1 ::1/a\    expression int({time.now.unix}) < $1" \
-    /run/lureproxy/blocked.caddy > /run/lureproxy/temporary.caddy
+    /config/confirmed.caddy > /run/lureproxy/temporary.caddy
   caddy fmt --overwrite /run/lureproxy/temporary.caddy
 ' sh "$expires_at"
 validate temporary
 reload temporary
 status 403 /reload-check
 status 200 /
+"${compose[@]}" exec -T proxy cp /run/lureproxy/temporary.caddy /config/confirmed.caddy
 while (( $(date +%s) < expires_at )); do
   sleep 1
 done
 status 200 /reload-check
-echo 'Reload, rollback, and rule expiration tests passed.'
+"${compose[@]}" up -d --force-recreate --no-deps proxy
+wait_for_proxy
+status 200 /reload-check
+echo 'Reload, rollback, rule expiration, and restart recovery tests passed.'

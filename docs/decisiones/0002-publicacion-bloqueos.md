@@ -21,4 +21,6 @@ El primer bloqueo usará la dirección de la conexión. Si Docker agrupa las con
 
 ## Prueba local
 
-`bash tests/reload.sh` habilita un socket dentro de un proyecto Compose aislado. Valida y carga una regla que devuelve `403` para una ruta desde el propio contenedor, verifica que otra ruta y el acceso desde el host siguen disponibles, comprueba que Caddy rechaza una configuración inválida y vuelve a cargar la base. Luego carga una regla temporal y comprueba que la misma ruta pasa de `403` a `200` al vencer, sin otra recarga. Quedan pendientes el publicador y la recuperación de versiones tras reinicios.
+`bash tests/reload.sh` habilita un socket dentro de un proyecto Compose aislado. Valida y carga una regla que devuelve `403` para una ruta desde el propio contenedor, verifica que otra ruta y el acceso desde el host siguen disponibles, comprueba que Caddy rechaza una configuración inválida y vuelve a cargar la base.
+
+La prueba simula la confirmación guardando una configuración en el volumen de Caddy después de comprobar las rutas. Aplica otra configuración sin confirmarla y recrea el contenedor. El proxy arranca con la configuración guardada y vuelve a devolver `403`. Luego confirma una regla temporal, comprueba que la misma ruta pasa de `403` a `200` al vencer sin otra recarga y verifica que sigue devolviendo `200` tras recrear el contenedor. Queda pendiente integrar la confirmación y la reconciliación de versiones en el publicador.
