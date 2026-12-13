@@ -10,7 +10,7 @@ import subprocess
 import sys
 import time
 
-from import_logs import LABEL, import_snapshot
+from import_logs import LABEL, SCHEMA, import_snapshot
 
 
 def collect(database, site, compose):
@@ -46,6 +46,46 @@ def collect(database, site, compose):
     return counts
 
 
+def record_status(database, site, compose, interval, collected):
+    proxy_running = origin_running = None
+    try:
+        services = subprocess.run(
+            [*compose, "ps", "--status", "running", "--services", "proxy", "origin"],
+            capture_output=True, text=True, check=True, timeout=5,
+        ).stdout.splitlines()
+        proxy_running = int("proxy" in services)
+        origin_running = int("origin" in services)
+    except (OSError, subprocess.SubprocessError) as error:
+        print(f"Service state unavailable: {error}", file=sys.stderr, flush=True)
+
+    now = int(time.time())
+    database.executescript(SCHEMA + """
+        CREATE TABLE IF NOT EXISTS collection_status (
+            site TEXT PRIMARY KEY,
+            observed_at INTEGER NOT NULL,
+            last_success INTEGER,
+            interval_seconds INTEGER,
+            collection_ok INTEGER NOT NULL,
+            proxy_running INTEGER,
+            origin_running INTEGER
+        );
+    """)
+    with database:
+        database.execute("""
+            INSERT INTO collection_status (site, observed_at, last_success, interval_seconds,
+                                           collection_ok, proxy_running, origin_running)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(site) DO UPDATE SET
+                observed_at = excluded.observed_at,
+                last_success = COALESCE(excluded.last_success, collection_status.last_success),
+                interval_seconds = excluded.interval_seconds,
+                collection_ok = excluded.collection_ok,
+                proxy_running = excluded.proxy_running,
+                origin_running = excluded.origin_running
+            WHERE excluded.observed_at >= collection_status.observed_at
+        """, (site, now, now if collected else None, interval, int(collected), proxy_running, origin_running))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--database", required=True)
@@ -65,7 +105,16 @@ def main():
         while True:
             try:
                 with closing(sqlite3.connect(args.database)) as database:
-                    counts = collect(database, args.site, compose)
+                    try:
+                        counts = collect(database, args.site, compose)
+                    except (OSError, RuntimeError, sqlite3.Error):
+                        database.rollback()
+                        try:
+                            record_status(database, args.site, compose, args.interval, collected=False)
+                        except sqlite3.Error as error:
+                            print(f"Could not save collection status: {error}", file=sys.stderr, flush=True)
+                        raise
+                    record_status(database, args.site, compose, args.interval, collected=True)
                 print(json.dumps(counts), flush=True)
             except (OSError, RuntimeError, sqlite3.Error) as error:
                 if args.interval is None:

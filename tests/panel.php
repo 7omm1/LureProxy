@@ -54,6 +54,24 @@ try {
     expect(!str_contains($filtered->getContent(), '/&lt;script&gt;'), 'Filters retained an unrelated event');
     $empty = $request('/?day=2026-12-12', $password);
     expect(str_contains($empty->getContent(), 'No hay accesos'), 'The empty state is missing');
+    expect(str_contains($empty->getContent(), 'Aún no hay observaciones'), 'The older database has no status fallback');
+
+    $db = new PDO('sqlite:'.$file);
+    $db->exec('CREATE TABLE collection_status (site TEXT PRIMARY KEY, observed_at INTEGER, last_success INTEGER, '
+        .'interval_seconds INTEGER, collection_ok INTEGER, proxy_running INTEGER, origin_running INTEGER)');
+    $insert = $db->prepare('INSERT INTO collection_status VALUES (?, ?, ?, ?, ?, ?, ?)');
+    $now = time();
+    $insert->execute(['local', $now, $now, 15, 1, 1, 0]);
+    $insert->execute(['old-site', $now - 60, $now - 60, 15, 1, 1, 1]);
+    $insert->execute(['failed-site', $now, $now - 4, 15, 0, null, null]);
+    $db = null;
+    $status = $request('/?site=local', $password)->getContent();
+    expect(str_contains($status, 'Captura periódica al día'), 'A recent collection was not shown');
+    expect(str_contains($status, 'En ejecución') && str_contains($status, 'Detenido'), 'Container state is missing');
+    expect(!str_contains($status, 'old-site'), 'The site filter did not apply to service state');
+    expect(str_contains($request('/?site=old-site', $password)->getContent(), 'Sin lecturas recientes'), 'Stale state was treated as recent');
+    $failed = $request('/?site=failed-site', $password)->getContent();
+    expect(str_contains($failed, 'Falló la última captura') && str_contains($failed, 'Desconocido'), 'A failed observation was not shown');
 
     $app['config']->set('panel.database', $file.'.missing');
     expect($request('/', $password)->getStatusCode() === 503, 'The missing database did not fail closed');

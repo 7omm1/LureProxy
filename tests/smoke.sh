@@ -218,6 +218,17 @@ docker compose stop origin >/dev/null
 curl -ksS --fail "https://localhost:${LUREPROXY_PORT}/.env" | grep -Fq 'The requested resource is unavailable.'
 status=$(curl -ksS -o /dev/null -w '%{http_code}' "https://localhost:${LUREPROXY_PORT}/")
 [[ "$status" == '502' ]]
+"${collect[@]}" >/dev/null
+python3 - "$scratch/collector.sqlite" <<'PY'
+import sqlite3
+import sys
+
+with sqlite3.connect(sys.argv[1]) as db:
+    sample = db.execute(
+        "SELECT collection_ok, proxy_running, origin_running FROM collection_status WHERE site = 'integration'"
+    ).fetchone()
+    assert sample == (1, 1, 0), sample
+PY
 docker compose start origin >/dev/null
 recovered=false
 for attempt in $(seq 1 40); do

@@ -68,6 +68,8 @@ php -S 127.0.0.1:8090 -t panel/public
 
 Abre `http://127.0.0.1:8090` e inicia sesión como `lureproxy` con la contraseña elegida. Puedes filtrar los accesos por día UTC, sitio, ruta, IP de conexión, regla y acción. El panel muestra hasta 100 coincidencias recientes.
 
+Si ejecutas el recolector, el panel muestra la última observación de Caddy y del origen en Docker Compose, junto con el estado de la captura. La hora UTC indica cuándo se tomó la muestra. Para una captura periódica, el panel marca que faltan lecturas después de dos intervalos más cinco segundos. La disponibilidad por HTTP se comprueba por separado.
+
 ## Límites
 
 El proxy configura un presupuesto de 32 KiB para las cabeceras de solicitud. La prueba de integración comprueba que una cabecera de 8 KiB pasa al origen por HTTP/1.1 y HTTP/2, y que una de 64 KiB recibe HTTP 431 por HTTP/1.1. Para ejecutarla, curl debe incluir soporte HTTP/2.

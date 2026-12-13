@@ -93,6 +93,7 @@ final class AccessEvents
                 .'FROM access_events'.$where.' ORDER BY occurred_at DESC, event_key DESC LIMIT 101');
             $query->execute($values);
             $events = $query->fetchAll(PDO::FETCH_ASSOC);
+            $services = $this->serviceStatus($database, $filters['site']);
         } catch (PDOException) {
             return response('La base de eventos aún no está disponible.', 503, $headers);
         }
@@ -101,6 +102,32 @@ final class AccessEvents
             'filters' => $filters,
             'events' => array_slice($events, 0, 100),
             'limited' => count($events) > 100,
+            'services' => $services,
         ], 200, $headers);
+    }
+
+    private function serviceStatus(PDO $database, string $site): array
+    {
+        if (!$database->query("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'collection_status'")->fetchColumn()) {
+            return [];
+        }
+        $query = $database->prepare('SELECT site, observed_at, last_success, interval_seconds, '
+            .'collection_ok, proxy_running, origin_running FROM collection_status'
+            .($site === '' ? '' : ' WHERE site = ?').' ORDER BY site');
+        $query->execute($site === '' ? [] : [$site]);
+        $services = $query->fetchAll(PDO::FETCH_ASSOC);
+        $now = time();
+        foreach ($services as &$sample) {
+            $interval = $sample['interval_seconds'];
+            $stale = $interval !== null && $now - $sample['observed_at'] > 2 * $interval + 5;
+            $sample['collector'] = match (true) {
+                $stale => 'Sin lecturas recientes',
+                !$sample['collection_ok'] => 'Falló la última captura',
+                $interval === null => 'Última captura manual correcta',
+                default => 'Captura periódica al día',
+            };
+            $sample['collector_warning'] = $stale || !$sample['collection_ok'];
+        }
+        return $services;
     }
 }

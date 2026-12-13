@@ -12,6 +12,25 @@
     </header>
     <main class="shell">
         <h1>Accesos recientes</h1>
+        <section class="services" aria-labelledby="services-title">
+            <h2 id="services-title">Estado de los servicios</h2>
+            @forelse ($services as $sample)
+                <div class="service-sample">
+                    <h3>{{ $sample['site'] }}</h3>
+                    <dl>
+                        <div><dt>Caddy</dt><dd>{{ match ($sample['proxy_running']) { 1 => 'En ejecución', 0 => 'Detenido', default => 'Desconocido' } }}</dd></div>
+                        <div><dt>Origen</dt><dd>{{ match ($sample['origin_running']) { 1 => 'En ejecución', 0 => 'Detenido', default => 'Desconocido' } }}</dd></div>
+                        <div><dt>Recolector</dt><dd @class(['warning' => $sample['collector_warning']])>{{ $sample['collector'] }}</dd></div>
+                        <div><dt>Última observación (UTC)</dt><dd><time datetime="{{ gmdate('c', $sample['observed_at']) }}">{{ gmdate('Y-m-d H:i:s', $sample['observed_at']) }}</time></dd></div>
+                        @if ($sample['last_success'] !== null && $sample['last_success'] !== $sample['observed_at'])
+                            <div><dt>Última captura correcta (UTC)</dt><dd><time datetime="{{ gmdate('c', $sample['last_success']) }}">{{ gmdate('Y-m-d H:i:s', $sample['last_success']) }}</time></dd></div>
+                        @endif
+                    </dl>
+                </div>
+            @empty
+                <p class="empty-status">Aún no hay observaciones del recolector para esta vista.</p>
+            @endforelse
+        </section>
         <form class="filters" action="/" method="get">
             <label>Día (UTC)<input type="date" name="day" value="{{ $filters['day'] }}"></label>
             <label>Sitio<input type="text" name="site" value="{{ $filters['site'] }}" maxlength="64"></label>
