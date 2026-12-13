@@ -23,13 +23,35 @@ status=$(curl -ksS -o /dev/null -w '%{http_code}' -X POST -H 'X-Forwarded-For: 2
 [[ "$status" == '405' ]]
 [[ -z "$(docker compose port origin 8000 2>/dev/null)" ]]
 proxy_id=$(docker compose ps -q proxy)
+origin_id=$(docker compose ps -q origin)
 [[ "$(docker inspect --format '{{(index (index .NetworkSettings.Ports "443/tcp") 0).HostIp}}' "$proxy_id")" == '127.0.0.1' ]]
+[[ "$(docker inspect --format '{{len .NetworkSettings.Networks}}' "$origin_id")" == '1' ]]
+[[ "$(docker network inspect --format '{{.Internal}}' "${COMPOSE_PROJECT_NAME}_backend")" == 'true' ]]
+[[ "$(docker inspect --format '{{range $name, $_ := .NetworkSettings.Networks}}{{$name}}{{end}}' "$origin_id")" == "${COMPOSE_PROJECT_NAME}_backend" ]]
 # Structured log writes can be asynchronous; poll briefly.
 for attempt in $(seq 1 20); do
   logs=$(docker compose logs --no-color proxy)
-  [[ "$logs" == *'"path":"/admin-old"'* ]] && break
+  [[ "$logs" == *'"method":"POST"'* && "$logs" == *'"path":"/admin-old"'* ]] && break
   sleep 1
 done
+LOGS="$logs" python3 - <<'PY'
+import ipaddress
+import json
+import os
+
+events = []
+for line in os.environ["LOGS"].splitlines():
+    payload = line.partition(" | ")[2]
+    if payload:
+        event = json.loads(payload)
+        if event.get("method") == "POST" and event.get("path") == "/admin-old":
+            events.append(event)
+assert len(events) == 1, "Expected one structured POST event"
+event = events[0]
+assert event["status"] == 405
+assert ipaddress.ip_address(event["client_ip"]) != ipaddress.ip_address("203.0.113.123")
+assert not {"request", "resp_headers", "user_id"} & event.keys()
+PY
 printf '%s\n' "$logs" | grep -Fq '"path":"/admin-old"'
 for secret in secret-cookie-xyz secret-token-xyz secret-query-xyz secret-body-xyz 203.0.113.123; do
   if printf '%s\n' "$logs" | grep -Fq "$secret"; then
