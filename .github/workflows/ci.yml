@@ -14,3 +14,5 @@ jobs:
         run: ./tests/smoke.sh
       - name: Exercise log rotation
         run: ./tests/log-rotation.sh
+      - name: Exercise configuration reload, rollback, and rule expiration
+        run: bash tests/reload.sh
