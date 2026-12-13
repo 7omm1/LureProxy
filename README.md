@@ -22,7 +22,10 @@ Ejecutar pruebas y limpiar sus contenedores y volúmenes aislados:
 
 ```bash
 ./tests/smoke.sh
+./tests/log-rotation.sh
 ```
+
+La segunda prueba usa un límite de logs reducido y genera tráfico local para comprobar la rotación. Ambas requieren Python 3 y curl además de Docker Compose.
 
 Para detener la instancia manual: `docker compose down`. Para eliminar también sus certificados de prueba: `docker compose down -v`.
 
