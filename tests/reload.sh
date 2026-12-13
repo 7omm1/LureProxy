@@ -104,15 +104,26 @@ wait_for_proxy
 status 403 /reload-check
 
 # Caddy must stop enforcing the rule when it expires without another reload.
-expires_at=$(( $(date +%s) + 12 ))
-"${compose[@]}" exec -T proxy sh -ec '
-  sed "/remote_ip 127.0.0.1 ::1/a\    expression int({time.now.unix}) < $1" \
-    /config/confirmed.caddy > /run/lureproxy/temporary.caddy
-  caddy fmt --overwrite /run/lureproxy/temporary.caddy
-' sh "$expires_at"
+expires_at=$(( $(date +%s) + 15 ))
+candidate=$(python3 proxy/render_candidate.py <<JSON
+{
+  "base_version": 1,
+  "author": "integration-test",
+  "reason": "Verify a generated temporary rule and an exception",
+  "rules": [
+    {"id": "block-v4", "path": "/reload-check", "ip": "127.0.0.1", "except_ips": [], "expires_at": $expires_at},
+    {"id": "block-v6", "path": "/reload-check", "ip": "::1", "except_ips": [], "expires_at": $expires_at},
+    {"id": "except-v4", "path": "/", "ip": "127.0.0.1", "except_ips": ["127.0.0.0/8"], "expires_at": $expires_at},
+    {"id": "except-v6", "path": "/", "ip": "::1", "except_ips": ["::1"], "expires_at": $expires_at}
+  ]
+}
+JSON
+)
+printf '%s\n' "$candidate" | "${compose[@]}" exec -T proxy sh -ec 'cat > /run/lureproxy/temporary.caddy'
 validate temporary
 reload temporary
 status 403 /reload-check
+status 200 /reload-check-extra
 status 200 /
 "${compose[@]}" exec -T proxy cp /run/lureproxy/temporary.caddy /config/confirmed.caddy
 while (( $(date +%s) < expires_at )); do
