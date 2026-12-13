@@ -1,23 +1,23 @@
-# Seguimiento
+# Seguimiento de LureProxy
 
-## Estado actual — fase 0 iniciada
+## Dónde está el proyecto
 
-- Proyecto inicial para ejecución local con Docker Compose, Caddy, origen de ejemplo y tres rutas señuelo.
-- Registro JSON con IP de conexión, método y ruta sin consulta; se eliminan los datos de solicitud y cabeceras de respuesta del registro.
-- Configuración Caddy validada con Caddy 2.10.2. Se comprobó localmente HTTPS, proxy, señuelo con origen detenido y filtrado de valores sensibles de ejemplo.
-- `tests/smoke.sh` pasó con Docker Compose en el equipo local y en [GitHub Actions](https://github.com/7omm1/LureProxy/actions/runs/49069809208) el 13 de diciembre de 2026. Verificó HTTPS hacia el origen, respuesta de señuelos incluso con el origen detenido, ausencia de puerto publicado para el origen y filtrado de valores sensibles de ejemplo en los registros.
-- La prueba local ampliada comprobó las tres rutas señuelo, el enlace del puerto del proxy a `127.0.0.1`, la respuesta 405 a POST en el señuelo y la ausencia en los logs de un cuerpo y una cabecera `X-Forwarded-For` de prueba. Estas comprobaciones no constituyen una auditoría completa de aislamiento ni privacidad.
-- También comprueba que el origen solo pertenece a la red interna de backend y analiza el evento JSON del POST: estado, dirección observada distinta de la cabecera falsificada y ausencia de campos de solicitud y cabeceras de respuesta.
-- Con el origen detenido, el señuelo sigue respondiendo y el tráfico hacia el origen recibe 502; al reiniciar el origen, el proxy recupera el encaminamiento. Comprobado localmente con Docker Compose.
-- Docker configura la rotación de logs del proxy en tres archivos de hasta 10 MB. Una prueba local aislada genera tráfico con un límite reducido de 4 KB y verifica que se conserven tres archivos; no comprueba la retención temporal ni una carga prolongada.
-- El proxy se publica solo en localhost. No hay panel, reglas de bloqueo ni protección DDoS. No desplegar en Internet.
+La fase 0 corre en local con Docker Compose. Caddy 2.10.2 escucha en `127.0.0.1`, reenvía tráfico a un origen de ejemplo y responde a tres señuelos: `/admin-old`, `/backup.zip` y `/.env`. El panel y los bloqueos siguen pendientes. Por ahora el entorno se usa solo en local.
 
-## Próximos pasos
+## Qué comprobé
 
-1. Ampliar la verificación del aislamiento de red y de los límites de los registros más allá de la prueba básica.
-2. Definir y probar la configuración segura de límites y futura aplicación de bloqueos en Caddy antes de iniciar el panel.
-3. Revisar el plan y actualizar estas notas después de cada cambio relevante o decisión.
+- **Proxy y señuelos.** HTTPS llega al origen. Si lo detengo, los señuelos siguen funcionando y las solicitudes al origen reciben `502`. Al levantarlo de nuevo, el proxy recupera el acceso. Un `POST` a un señuelo devuelve `405`. La primera versión de la prueba de integración también pasó en [GitHub Actions el 13 de diciembre de 2026](https://github.com/7omm1/LureProxy/actions/runs/49069809208).
+- **Aislamiento.** El origen queda en la red interna `backend`, sin puerto publicado. Desde un contenedor conectado solo a `edge` pude llegar al proxy. El nombre del origen quedó fuera del DNS de esa red y su IPv4 interna tampoco aceptó la conexión desde allí.
+- **Registros.** El acceso queda en JSON con la IP de conexión, el método, la ruta sin consulta y el estado. La prueba busca cookies, tokens, valores de consulta y cuerpos de ejemplo en los logs. También comprueba que una cabecera `X-Forwarded-For` de prueba no sustituya a la IP observada y que el evento omita los datos completos de la solicitud y las cabeceras de respuesta.
+- **Rotación.** Docker usa un umbral de 10 MB y conserva hasta tres archivos. Con un umbral de 4 KB comprobé que el evento reciente permanece y el marcador anterior sale de la rotación. Repetí la prueba con el umbral habitual y 12 600 solicitudes con rutas sintéticas largas. Los tres archivos sumaron 25,8 MB, 21,6 MB y 27,3 MB al terminar cada tanda.
+- **Cabeceras.** Caddy tiene un presupuesto de 32 KiB. La prueba automatizada confirma que una cabecera de 8 KiB llega al origen con HTTP/1.1 y HTTP/2, y que una de 64 KiB recibe `431` con HTTP/1.1. En una comprobación local aparte, Caddy anunció 33 088 bytes con `SETTINGS_MAX_HEADER_LIST_SIZE` y cerró la conexión HTTP/2 con `GOAWAY` y `PROTOCOL_ERROR` al recibir cinco cabeceras de 8 KiB.
+- **Lectura y cuerpo.** La prueba local por HTTP/1.1 confirma el cierre de solicitudes con cabeceras o cuerpo incompletos con los plazos configurados de 5 s y 15 s. Al enviar un `POST` con `Content-Length`, el origen acepta exactamente 1 MiB y el proxy responde `413` al añadir un byte.
 
-## Nombre del proyecto
+## Qué sigue
 
-El proyecto se renombró de GhostShield a LureProxy; se actualizaron la carpeta, la documentación y las variables de configuración. Aún falta comprobar disponibilidad de marcas y dominio antes de publicarlo.
+La [decisión 0002](decisiones/0002-publicacion-bloqueos.md) define la recarga mediante un socket Unix privado. La prueba local aplicó un `403` para una ruta de prueba, conservó la regla al rechazar una configuración inválida y recuperó el `200` al volver a la base. Una segunda regla recuperó el `200` al vencer sin otra recarga, con Caddy evaluando la hora en cada solicitud.
+
+1. Implementar el publicador y comprobar la recuperación tras un reinicio y el vencimiento con el publicador detenido.
+2. Medir cuánto tiempo se conservan los registros con tráfico representativo durante una ejecución prolongada.
+
+El proyecto empezó con el nombre GhostShield. Ahora uso LureProxy en el repositorio y la configuración. Queda por comprobar la disponibilidad del dominio y la marca antes de publicar.

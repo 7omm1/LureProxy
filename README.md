@@ -1,5 +1,7 @@
 # LureProxy — fase 0
 
+<img src="assets/lureproxy-logo.jpeg" alt="Logo de LureProxy, un escudo con un anzuelo y trazos de circuito" width="192">
+
 Prototipo local de observación con Caddy, un origen de ejemplo y tres rutas señuelo. No incluye panel, bloqueos ni protección contra DDoS. No lo expongas a Internet ni lo uses en producción.
 
 ## Requisitos y ejecución
@@ -16,7 +18,7 @@ docker compose logs proxy
 
 El certificado local de Caddy es autofirmado por su autoridad interna; `-k` se usa únicamente para esta prueba local y desactiva la verificación TLS. El proxy solo escucha en `127.0.0.1`. La app de ejemplo no publica puertos. Las rutas señuelo son `/admin-old`, `/backup.zip` y `/.env`.
 
-Los logs JSON incluyen IP de conexión, método y ruta sin consulta; no incluyen encabezados, cookies ni cuerpos. La ruta podría contener secretos si se incluyen en ella: no usar datos reales. La IP es la del último salto, no necesariamente la del visitante original. El servicio no confía en cabeceras reenviadas ni identifica al atacante. Docker rota los registros del proxy con hasta tres archivos de 10 MB; esto limita su crecimiento, pero no garantiza una retención por tiempo ni limita otros usos de disco.
+Los logs JSON incluyen IP de conexión, método y ruta sin consulta; no incluyen encabezados, cookies ni cuerpos. La ruta podría contener secretos si se incluyen en ella: no usar datos reales. La IP es la del último salto, no necesariamente la del visitante original. El servicio no confía en cabeceras reenviadas ni identifica al atacante. Docker rota los registros del proxy con un umbral de 10 MB y conserva hasta tres archivos; esto limita su crecimiento, pero no garantiza una retención por tiempo ni limita otros usos de disco.
 
 Ejecutar pruebas y limpiar sus contenedores y volúmenes aislados:
 
@@ -25,11 +27,17 @@ Ejecutar pruebas y limpiar sus contenedores y volúmenes aislados:
 ./tests/log-rotation.sh
 ```
 
-La segunda prueba usa un límite de logs reducido y genera tráfico local para comprobar la rotación. Ambas requieren Python 3 y curl además de Docker Compose.
+La segunda prueba usa un umbral de rotación reducido y envía tres tandas de 200 solicitudes locales con hasta ocho conexiones concurrentes. Después de cada tanda comprueba el número y el tamaño de los archivos y verifica que el registro más reciente siga disponible y el de la tanda anterior haya salido de la rotación. Ambas requieren Python 3 y curl además de Docker Compose.
+
+Para repetir la prueba con el umbral habitual de 10 MB, ejecuta `./tests/log-rotation.sh --default-limit`. Esta variante envía 12 600 solicitudes de carga con rutas sintéticas largas y muestra el espacio ocupado por los archivos tras cada tanda.
 
 Para detener la instancia manual: `docker compose down`. Para eliminar también sus certificados de prueba: `docker compose down -v`.
 
 ## Límites
+
+El proxy configura un presupuesto de 32 KiB para las cabeceras de solicitud. La prueba de integración comprueba que una cabecera de 8 KiB pasa al origen por HTTP/1.1 y HTTP/2, y que una de 64 KiB recibe HTTP 431 por HTTP/1.1. Para ejecutarla, curl debe incluir soporte HTTP/2.
+
+Caddy configura plazos de lectura de 5 s para las cabeceras y 15 s para el cuerpo. Las solicitudes que pasan al origen tienen un límite de cuerpo de 1 MiB. La prueba comprueba por HTTP/1.1 el cierre de conexiones con lecturas incompletas y la respuesta `413` al enviar un cuerpo de 1 MiB más un byte con `Content-Length`.
 
 No hay limitación de peticiones, retención de registros por tiempo, interfaz de administración ni protección para despliegue público. La captura de la IP puede reflejar el gateway de Docker. No instalar junto a un sitio real sin resolver previamente aislamiento, TLS, políticas de retención y pruebas de seguridad. Ver [modelo de amenazas](docs/threat-model.md).
 
