@@ -11,7 +11,7 @@ import sys
 import tempfile
 import time
 
-from render_candidate import LITERAL_PATH, SOCKET, render_candidate
+from render_candidate import LITERAL_PATH, SOCKET, render_candidate, require_fields
 
 
 def compose_command(compose, *command, data=None, check=True):
@@ -59,16 +59,40 @@ def confirm(state, directory):
     replacement.replace(state / "current")
 
 
-def publish(compose, state, proposal, allowed, blocked):
+def historical_rules(state, current, target, version, now):
+    if target > version:
+        raise ValueError(f"version {target} has not been confirmed")
+    if target == 0:
+        return []
+    if target == version:
+        directory = current
+    else:
+        confirmed = []
+        for attempt in state.glob(f"v{target}-*"):
+            result = attempt / "result"
+            if result.is_file() and result.read_text(encoding="utf-8").strip() == "confirmed":
+                confirmed.append(attempt)
+        if len(confirmed) != 1:
+            raise ValueError(f"could not identify confirmed version {target}")
+        directory = confirmed[0]
+    saved = json.loads((directory / "proposal.json").read_text(encoding="utf-8"))
+    return [rule for rule in saved["rules"] if rule["expires_at"] > now]
+
+
+def publish(compose, state, proposal, allowed, blocked, rollback_to=None):
     state.mkdir(mode=0o700, exist_ok=True)
     with (state / "lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        candidate = render_candidate(proposal, int(time.time()))
-        if proposal["rules"] and blocked is None:
-            raise ValueError("a proposal with rules requires --block-path")
+        now = int(time.time())
+        if rollback_to is not None:
+            require_fields(proposal, {"base_version", "author", "reason"}, "rollback proposal")
+            proposal = {**proposal, "rules": []}
+        candidate = render_candidate(proposal, now)
         current = state / "current"
         pending = state / "pending"
         if not current.is_symlink():
+            if rollback_to is not None:
+                raise ValueError("no confirmed version to roll back")
             if proposal["base_version"] != 0:
                 raise ValueError("stale proposal, expected base_version 0")
             base = adapt(compose, render_candidate({**proposal, "rules": []}, int(time.time())))
@@ -80,14 +104,22 @@ def publish(compose, state, proposal, allowed, blocked):
             # A process may have stopped after sending a reload or after confirming it.
             # Reapply the confirmed snapshot before accepting a new proposal.
             reload_config(compose, previous)
-            (pending / "result").write_text(f"recovered at version {version}\n", encoding="utf-8")
+            result = "confirmed" if pending.readlink() == current.readlink() else f"recovered at version {version}"
+            (pending / "result").write_text(result + "\n", encoding="utf-8")
             pending.unlink()
         if proposal["base_version"] != version:
             raise ValueError(f"stale proposal, expected base_version {version}")
 
+        if rollback_to is not None:
+            now = int(time.time())
+            proposal["rules"] = historical_rules(state, current, rollback_to, version, now)
+            candidate = render_candidate(proposal, now)
+        if proposal["rules"] and blocked is None:
+            raise ValueError("a proposal with rules requires --block-path")
         config = adapt(compose, candidate)
         compose_command(compose, "caddy", "validate", "--config", "-", data=config)
-        directory = snapshot(state, version + 1, config, proposal)
+        record = proposal if rollback_to is None else {**proposal, "rollback_to": rollback_to}
+        directory = snapshot(state, version + 1, config, record)
         pending.symlink_to(directory.name, target_is_directory=True)
         try:
             reload_config(compose, config)
@@ -110,7 +142,10 @@ def main():
     parser.add_argument("--compose-file", action="append", required=True)
     parser.add_argument("--allow-path", required=True)
     parser.add_argument("--block-path")
+    parser.add_argument("--rollback-to", type=int, help="republish the unexpired rules of a confirmed version")
     args = parser.parse_args()
+    if args.rollback_to is not None and args.rollback_to < 0:
+        parser.error("--rollback-to must be nonnegative")
     state = os.environ.get("LUREPROXY_PUBLISH_STATE")
     if not state or not Path(state).is_absolute():
         parser.error("LUREPROXY_PUBLISH_STATE must name an absolute directory")
@@ -121,7 +156,8 @@ def main():
     for file in args.compose_file:
         compose.extend(["-f", file])
     try:
-        version = publish(compose, Path(state), json.load(sys.stdin), args.allow_path, args.block_path)
+        version = publish(compose, Path(state), json.load(sys.stdin), args.allow_path,
+                          args.block_path, args.rollback_to)
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
         sys.exit(f"Publication failed: {error}")
     print(f"Confirmed version {version}")

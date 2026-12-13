@@ -78,8 +78,8 @@ validate base
 reload base
 status 200 /reload-check
 
-publish=(python3 proxy/publish.py --compose-file compose.yaml --compose-file "$overlay"
-  --allow-path / --block-path /reload-check)
+publisher=(python3 proxy/publish.py --compose-file compose.yaml --compose-file "$overlay")
+publish=("${publisher[@]}" --allow-path / --block-path /reload-check)
 expires_at=$(( $(date +%s) + 25 ))
 proposal=$(cat <<JSON
 {
@@ -130,6 +130,25 @@ fi
 [[ ! -L "$LUREPROXY_PUBLISH_STATE/pending" ]]
 status 403 /reload-check
 
+if failure=$("${publisher[@]}" --allow-path / --rollback-to 2 2>&1 <<'JSON'
+{"base_version":1,"author":"integration-test","reason":"Reject an unconfirmed target"}
+JSON
+); then
+  echo 'Publisher rolled back to an unconfirmed attempt' >&2
+  exit 1
+fi
+[[ "$failure" == *'version 2 has not been confirmed'* ]]
+[[ "$("${publisher[@]}" --allow-path /reload-check --rollback-to 0 <<'JSON'
+{"base_version":1,"author":"integration-test","reason":"Restore base rules"}
+JSON
+)" == 'Confirmed version 2' ]]
+status 200 /reload-check
+[[ "$("${publish[@]}" --rollback-to 1 <<'JSON'
+{"base_version":2,"author":"integration-test","reason":"Restore the live rules in version 1"}
+JSON
+)" == 'Confirmed version 3' ]]
+status 403 /reload-check
+
 # Caddy must stop enforcing the rule when it expires without another reload.
 while (( $(date +%s) < expires_at )); do
   sleep 1
@@ -141,4 +160,17 @@ status 403 /reload-check
 "${compose[@]}" up -d --force-recreate --no-deps proxy
 wait_for_proxy
 status 200 /reload-check
+
+[[ "$("${publisher[@]}" --allow-path /reload-check --rollback-to 1 <<'JSON'
+{"base_version":3,"author":"integration-test","reason":"Skip expired rules in version 1"}
+JSON
+)" == 'Confirmed version 4' ]]
+python3 - "$LUREPROXY_PUBLISH_STATE" <<'PY'
+import json
+from pathlib import Path
+import sys
+
+record = json.loads((Path(sys.argv[1]) / "current" / "proposal.json").read_text())
+assert record["rollback_to"] == 1 and record["rules"] == [], record
+PY
 echo 'Reload, rollback, rule expiration, and restart recovery tests passed.'
