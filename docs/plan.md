@@ -10,7 +10,7 @@ Voy a empezar por un solo sitio en Linux con Docker Compose. La primera instalac
 
 Caddy recibe las solicitudes HTTPS. Si la ruta corresponde a un señuelo, responde con un archivo estático. Las demás solicitudes pasan al origen. Antes de habilitar un señuelo en un sitio, voy a comprobar que su ruta esté libre y dejar una forma de desactivarlo. Los señuelos usarán contenido ficticio y quedarán aislados de cuentas, formularios y bases de datos reales.
 
-Caddy escribe los accesos en JSON. En la siguiente fase, un proceso de Laravel leerá esos registros en segundo plano y guardará los eventos en SQLite, en un volumen de Docker. El panel privado usará Laravel y Blade. Caddy atenderá las peticiones por su cuenta y conservará la última configuración válida si se detienen el panel, el procesador o la base de datos. El acceso administrativo quedará cerrado si falla su autenticación.
+Caddy escribe los accesos en JSON. Un recolector de Python lee esos registros y guarda los eventos en SQLite. El panel privado usa Laravel y Blade para consultar esa base en modo de solo lectura. Caddy sigue atendiendo peticiones si se detiene el panel o el recolector. El acceso al panel requiere autenticación y una conexión local.
 
 La cola de eventos tendrá un tamaño máximo. También quiero limitar cuántas direcciones se mantienen en memoria, cuánto disco se usa y llevar una cuenta de los eventos descartados. Para probar el primer sitio bastan Caddy, Laravel y SQLite. Redis, Octane y un servicio de decisión en Go o Rust quedan como opciones si aparece una necesidad concreta.
 

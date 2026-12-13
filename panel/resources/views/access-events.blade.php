@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Accesos · LureProxy</title>
+    <link rel="stylesheet" href="/panel.css">
+</head>
+<body>
+    <header class="masthead">
+        <div class="shell"><span class="mark" aria-hidden="true"></span> LureProxy</div>
+    </header>
+    <main class="shell">
+        <h1>Accesos recientes</h1>
+        <form class="filters" action="/" method="get">
+            <label>Día (UTC)<input type="date" name="day" value="{{ $filters['day'] }}"></label>
+            <label>Sitio<input type="text" name="site" value="{{ $filters['site'] }}" maxlength="64"></label>
+            <label>Ruta contiene<input type="text" name="path" value="{{ $filters['path'] }}" maxlength="512"></label>
+            <label>IP de conexión<input type="text" name="ip" value="{{ $filters['ip'] }}" maxlength="64"></label>
+            <label>Regla<input type="text" name="rule" value="{{ $filters['rule'] }}" maxlength="64"></label>
+            <label>Acción
+                <select name="action">
+                    <option value="" @selected($filters['action'] === '')>Todas</option>
+                    <option value="blocked" @selected($filters['action'] === 'blocked')>Bloqueado</option>
+                    <option value="other" @selected($filters['action'] === 'other')>Otros accesos</option>
+                </select>
+            </label>
+            <div class="actions"><button type="submit">Filtrar</button><a href="/">Limpiar</a></div>
+        </form>
+        <section class="results" aria-label="Resultados de acceso">
+            <p class="summary">{{ count($events) }} accesos{{ $limited ? ' más recientes de los resultados' : '' }}</p>
+            @if ($events)
+                <div class="table-scroll" tabindex="0" role="region" aria-label="Tabla de accesos">
+                    <table>
+                        <thead><tr>
+                            <th scope="col">Hora UTC</th><th scope="col">Sitio</th><th scope="col">IP de conexión</th>
+                            <th scope="col">Método</th><th scope="col">Ruta</th><th scope="col">Estado</th><th scope="col">Regla</th>
+                        </tr></thead>
+                        <tbody>
+                        @foreach ($events as $event)
+                            <tr>
+                                <td><time datetime="{{ $event['occurred_at'] }}">{{ str_replace('T', ' ', substr($event['occurred_at'], 0, 23)) }}</time></td>
+                                <td>{{ $event['site'] }}</td>
+                                <td class="mono">{{ $event['client_ip'] }}</td>
+                                <td class="mono">{{ $event['method'] }}</td>
+                                <td class="path mono">{{ $event['path'] }}</td>
+                                <td><span @class(['status', 'level' => $event['status'] >= 400])>{{ $event['status'] }}</span></td>
+                                <td>{{ $event['rule_id'] ?? '—' }}</td>
+                            </tr>
+                        @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @else
+                <p class="empty">No hay accesos que coincidan con estos filtros.</p>
+            @endif
+        </section>
+    </main>
+</body>
+</html>

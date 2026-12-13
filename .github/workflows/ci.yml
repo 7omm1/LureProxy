@@ -16,3 +16,15 @@ jobs:
         run: ./tests/log-rotation.sh
       - name: Exercise reload, rollback, expiration, and restart recovery
         run: bash tests/reload.sh
+  panel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: pdo_sqlite
+          coverage: none
+      - run: composer install --working-dir=panel --no-interaction --no-progress
+      - run: php tests/panel.php

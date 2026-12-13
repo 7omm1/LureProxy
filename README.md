@@ -2,7 +2,7 @@
 
 <img src="assets/lureproxy-logo.jpeg" alt="Logo de LureProxy, un escudo con un anzuelo y trazos de circuito" width="192">
 
-Prototipo local de observación con Caddy, un origen de ejemplo y tres rutas señuelo. No incluye panel, bloqueos ni protección contra DDoS. No lo expongas a Internet ni lo uses en producción.
+Prototipo local de observación con Caddy, un origen de ejemplo y tres rutas señuelo. El panel opcional permite consultar los accesos guardados en SQLite. No lo expongas a Internet ni lo uses en producción.
 
 ## Requisitos y ejecución
 
@@ -52,6 +52,21 @@ python3 events/collect.py --database "$event_db" --site local --interval 15
 ```
 
 Sin `--interval`, el comando hace una sola lectura. El recolector guarda el último punto de lectura exitoso por sitio y vuelve a leer un tramo corto al reanudar. Los registros que Docker haya rotado antes de la captura quedan fuera de la base.
+
+## Panel local de accesos
+
+El panel usa Laravel y Blade. Requiere Composer y PHP 8.4.1 o posterior con `pdo_sqlite`. Después de importar eventos, usa la ruta absoluta de la misma base SQLite para abrir los accesos recientes en modo de solo lectura.
+
+```bash
+composer install --working-dir=panel
+export LUREPROXY_PANEL_DATABASE="$event_db"
+read -r -s -p 'Contraseña local del panel (24 caracteres como mínimo): ' LUREPROXY_PANEL_PASSWORD
+printf '\n'
+export LUREPROXY_PANEL_PASSWORD
+php -S 127.0.0.1:8090 -t panel/public
+```
+
+Abre `http://127.0.0.1:8090` e inicia sesión como `lureproxy` con la contraseña elegida. Puedes filtrar los accesos por día UTC, sitio, ruta, IP de conexión, regla y acción. El panel muestra hasta 100 coincidencias recientes.
 
 ## Límites
 

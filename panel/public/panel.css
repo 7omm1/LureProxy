@@ -1,0 +1,38 @@
+:root {
+    color-scheme: light;
+    font-family: system-ui, sans-serif;
+    color: #172538;
+    background: #f2f5f7;
+    font-synthesis: none;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.shell { width: min(100% - 2.5rem, 86rem); margin-inline: auto; }
+.masthead { background: #172538; color: #f2f8fb; }
+.masthead .shell { display: flex; align-items: center; gap: .65rem; min-height: 3.75rem; font-weight: 750; }
+.mark { width: .85rem; height: .85rem; border: 3px solid #62d8bf; border-radius: 50%; }
+main { padding-block: 2rem 3rem; }
+h1 { font-size: clamp(1.65rem, 4vw, 2.35rem); line-height: 1.15; margin: 0 0 1.35rem; letter-spacing: -.025em; }
+.filters, .results { background: #fff; border: 1px solid #d8e1e7; border-radius: .7rem; }
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: .9rem; padding: 1rem; }
+label { display: grid; gap: .35rem; font-size: .84rem; font-weight: 650; }
+input, select, button { font: inherit; min-height: 2.55rem; border-radius: .4rem; }
+input, select { width: 100%; border: 1px solid #a8b8c4; padding: .4rem .55rem; color: inherit; background: #fff; }
+button { padding-inline: .85rem; border: 0; font-weight: 700; background: #08705e; color: #fff; cursor: pointer; }
+button:hover { background: #075447; }
+.actions { display: flex; gap: .8rem; align-items: center; align-self: end; font-size: .9rem; }
+a { color: #095f53; }
+:focus-visible { outline: 2px solid #116b85; outline-offset: 3px; }
+.results { margin-top: 1.25rem; overflow: hidden; }
+.summary, .empty { padding: .9rem 1rem; margin: 0; font-size: .9rem; }
+.summary { font-weight: 700; }
+.empty { border-top: 1px solid #d8e1e7; color: #42586b; }
+.table-scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; text-align: left; font-size: .875rem; }
+th { background: #eaf0f3; color: #31485b; font-size: .8rem; white-space: nowrap; }
+th, td { padding: .75rem 1rem; border-top: 1px solid #d8e1e7; vertical-align: top; }
+tbody tr:nth-child(even) { background: #f7fafb; }
+time, .mono { font: .82rem ui-monospace, monospace; white-space: nowrap; }
+.path { white-space: normal; overflow-wrap: anywhere; min-width: 9rem; }
+.status { display: inline-block; min-width: 2.6rem; text-align: center; border-radius: .35rem; background: #dff4ed; color: #105548; padding: .2rem .35rem; font: 700 .8rem ui-monospace, monospace; }
+.status.level { background: #f8e8dc; color: #823718; }
