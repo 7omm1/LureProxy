@@ -62,4 +62,16 @@ done
 # Origin never emits request logs, but prove decoys bypass it by stopping it.
 docker compose stop origin >/dev/null
 curl -ksS --fail "https://localhost:${LUREPROXY_PORT}/.env" | grep -Fq 'The requested resource is unavailable.'
+status=$(curl -ksS -o /dev/null -w '%{http_code}' "https://localhost:${LUREPROXY_PORT}/")
+[[ "$status" == '502' ]]
+docker compose start origin >/dev/null
+recovered=false
+for attempt in $(seq 1 40); do
+  if [[ "$(curl -ksS --max-time 2 "https://localhost:${LUREPROXY_PORT}/" 2>/dev/null || true)" == 'LureProxy example origin' ]]; then
+    recovered=true
+    break
+  fi
+  sleep 1
+done
+[[ "$recovered" == 'true' ]]
 echo 'Smoke tests passed.'

@@ -10,4 +10,4 @@ Usar Caddy como proxy y un origen de ejemplo aislado en Docker Compose. Exponer 
 
 ## Consecuencias
 
-Esta versión no es un WAF ni está preparada para Internet. Caddy estándar requiere una solución adicional para limitar peticiones. La IP observada puede ser la del gateway o proxy inmediato. Docker y la prueba de integración completa aún deben verificarse en un entorno disponible.
+Esta versión no es un WAF ni está preparada para Internet. Caddy estándar requiere una solución adicional para limitar peticiones. La IP observada puede ser la del gateway o proxy inmediato. La prueba básica de integración pasó con Docker local y en GitHub Actions; no sustituye las pruebas de seguridad y operación pendientes.
