@@ -15,11 +15,17 @@ La fase 0 corre en local con Docker Compose. Caddy 2.10.2 escucha en `127.0.0.1`
 - **Eventos en SQLite.** El importador de Python lee los accesos de Caddy y evita duplicados si se repite una lectura. El recolector puede ejecutarse a intervalos y guarda en SQLite el último punto de lectura exitoso de cada sitio. La prueba usa registros del proxy en Compose y comprueba que una ejecución nueva retome la captura sin duplicar eventos.
 - **Panel local.** Laravel y Blade muestran hasta 100 accesos recientes de SQLite y aplican filtros por fecha, sitio, ruta, IP, regla y acción. El panel también muestra el último estado que el recolector observó en Caddy y en el origen, y distingue las capturas correctas de las fallidas o atrasadas. La prueba comprueba la autenticación, el acceso solo desde localhost y el escape de las rutas en HTML.
 
+## Medición de retención
+
+La prueba `python3 tests/measure-log-retention.py` usa un proyecto Compose aislado con el umbral habitual de 10 MB y hasta tres archivos. La tanda de cinco minutos apunta a 400 solicitudes HTTPS por segundo con 12 conexiones. La mezcla sintética incluye un 80 % de `GET` al origen, un 5 % de `POST` al origen y un 15 % de accesos a señuelos. La ventana se calcula entre el acceso más antiguo y el más reciente visibles con `docker logs` al terminar.
+
+El 13 de diciembre de 2026, en Linux x86-64 con un Intel Core i5-13420H, Caddy 2.10.2 y Docker Compose 5.8.1, se completaron **120 000 solicitudes en 300 s**, a 400 solicitudes por segundo y sin errores. Docker conservó **88 635 accesos** en una ventana de **221,59 s**, desde las 19:47:11,741 hasta las 19:50:53,331 UTC. El marcador inicial salió de la rotación. Los tres archivos ocuparon **28 244 986 bytes**. Esa ventana corresponde a esta tasa y mezcla de solicitudes sintéticas.
+
 ## Qué sigue
 
 La [decisión 0002](decisiones/0002-publicacion-bloqueos.md) define la recarga mediante un socket Unix privado. La prueba local aplicó un `403` para una ruta de prueba, conservó la regla al rechazar una configuración inválida y recuperó el `200` al volver a la base. Una segunda regla recuperó el `200` al vencer sin otra recarga, con Caddy evaluando la hora en cada solicitud.
 
-1. Medir cuánto tiempo se conservan los registros con tráfico representativo durante una ejecución prolongada.
+1. Definir y probar la política de retención de los eventos importados a SQLite.
 
 El panel ya recibe propuestas y solicitudes de reversión. El operador revisa cada solicitud guardada y la procesa con la CLI del publicador, que aplica las mismas validaciones y comprobaciones HTTP que para una propuesta directa.
 

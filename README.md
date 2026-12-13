@@ -31,6 +31,8 @@ La segunda prueba usa un umbral de rotación reducido y envía tres tandas de 20
 
 Para repetir la prueba con el umbral habitual de 10 MB, ejecuta `./tests/log-rotation.sh --default-limit`. Esta variante envía 12 600 solicitudes de carga con rutas sintéticas largas y muestra el espacio ocupado por los archivos tras cada tanda.
 
+Para medir cuánto historial conserva Docker con rutas cortas, ejecuta `python3 tests/measure-log-retention.py`. La prueba usa un proyecto Compose aislado en localhost, genera tráfico sintético durante cinco minutos y mide el intervalo entre el acceso más antiguo y el más reciente que siguen disponibles. El resultado incluye la tasa real, los errores, el tamaño de los archivos y si Docker conservó el marcador inicial. Puedes ajustar la carga con `--seconds`, `--rate` y `--workers`.
+
 Para detener la instancia manual: `docker compose down`. Para eliminar también sus certificados de prueba: `docker compose down -v`.
 
 ## Importación local de eventos
