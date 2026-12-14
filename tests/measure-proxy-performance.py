@@ -1,6 +1,7 @@
 """Compare the example origin and two Caddy configurations on loopback."""
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from http.client import HTTPConnection, HTTPSConnection, HTTPException
 import json
@@ -10,6 +11,7 @@ import platform
 import ssl
 import subprocess
 from tempfile import TemporaryDirectory
+from threading import Event
 import time
 from uuid import uuid4
 
@@ -31,7 +33,55 @@ FINISHED = "/benchmark-finished"
 MEASURED_PATHS = {path for _, path, _ in TRAFFIC}
 
 
-def measure(factory, args):
+def memory_bytes(usage):
+    value = usage.split("/", 1)[0].strip()
+    units = {"B": 1, "kB": 1000, "MB": 1000**2, "GB": 1000**3,
+             "KiB": 1024, "MiB": 1024**2, "GiB": 1024**3, "TiB": 1024**4}
+    for position, character in enumerate(value):
+        if character.isalpha():
+            return round(float(value[:position]) * units[value[position:]])
+    raise ValueError(f"missing unit in Docker memory usage: {usage}")
+
+
+def sample_resources(containers, finished):
+    samples = {role: [] for role in containers}
+    roles = {container: role for role, container in containers.items()}
+    command = ["docker", "stats", "--no-stream", "--no-trunc", "--format", "{{json .}}", *roles]
+    errors = 0
+    first_error = None
+    while not finished.is_set():
+        try:
+            output = subprocess.check_output(command, text=True, timeout=5)
+            batch = {}
+            for line in output.splitlines():
+                stats = json.loads(line)
+                batch[roles[stats["ID"]]] = (
+                    float(stats["CPUPerc"].removesuffix("%")), memory_bytes(stats["MemUsage"]),
+                )
+            if batch.keys() != samples.keys():
+                raise ValueError("Docker statistics are missing a benchmark container")
+        except (OSError, subprocess.SubprocessError, ValueError, KeyError) as error:
+            errors += 1
+            first_error = first_error or str(error)
+        else:
+            if not finished.is_set():
+                for role, sample in batch.items():
+                    samples[role].append(sample)
+        finished.wait(1)
+
+    summary = {}
+    for role, values in samples.items():
+        cpu, memory = zip(*values) if values else ((), ())
+        summary[role] = {
+            "samples": len(values),
+            "cpu_mean_percent": round(sum(cpu) / len(cpu), 2) if cpu else None,
+            "cpu_peak_percent": max(cpu, default=None),
+            "memory_peak_bytes": max(memory, default=None),
+        }
+    return {"sample_errors": errors, "first_sample_error": first_error, "containers": summary}
+
+
+def measure(factory, args, containers):
     deadline = time.monotonic() + 20
     while True:
         try:
@@ -42,7 +92,20 @@ def measure(factory, args):
             if time.monotonic() >= deadline:
                 raise RuntimeError(f"benchmark endpoint did not become ready: {error}") from error
             time.sleep(0.5)
-    return generate(factory, TRAFFIC, args.seconds, args.rate, args.workers, measure_latency=True)
+    def traffic():
+        return generate(factory, TRAFFIC, args.seconds, args.rate, args.workers, measure_latency=True)
+
+    if not args.sample_resources:
+        return traffic()
+    finished = Event()
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        profile = executor.submit(sample_resources, containers, finished)
+        try:
+            result = traffic()
+        finally:
+            finished.set()
+        result["resources"] = profile.result()
+    return result
 
 
 def retained_accesses(compose, env):
@@ -91,14 +154,23 @@ def compare(root, scratch, args):
     def proxy_connection():
         return HTTPSConnection("localhost", args.port, context=context, timeout=4)
 
+    def containers(*services):
+        if not args.sample_resources:
+            return {}
+        return {
+            service: subprocess.check_output([*compose, "ps", "-q", service], env=env, text=True).strip()
+            for service in services
+        }
+
     try:
         subprocess.run([*baseline, "up", "-d"], env=env, check=True)
         address = subprocess.check_output([*compose, "port", "origin", "8000"], env=env, text=True).strip()
         origin_port = int(address.rsplit(":", 1)[1])
-        origin = measure(lambda: HTTPConnection("127.0.0.1", origin_port, timeout=4), args)
-        plain = measure(proxy_connection, args)
+        origin = measure(lambda: HTTPConnection("127.0.0.1", origin_port, timeout=4), args,
+                         containers("origin"))
+        plain = measure(proxy_connection, args, containers("origin", "proxy"))
         subprocess.run([*compose, "up", "-d", "--force-recreate", "--no-deps", "proxy"], env=env, check=True)
-        full = measure(proxy_connection, args)
+        full = measure(proxy_connection, args, containers("origin", "proxy"))
         with closing(proxy_connection()) as connection:
             request(connection, "GET", FINISHED, 200)
         logs = retained_accesses(compose, env)
@@ -116,6 +188,7 @@ def main():
     parser.add_argument("--rate", type=int, default=200)
     parser.add_argument("--workers", type=int, default=12)
     parser.add_argument("--port", type=int, default=18446)
+    parser.add_argument("--sample-resources", action="store_true", help="sample CPU and memory using Docker stats")
     args = parser.parse_args()
     if min(args.seconds, args.rate, args.workers) < 1 or not 1 <= args.port <= 65535:
         parser.error("duration, rate and workers must be positive, and the port must be valid")
@@ -132,7 +205,12 @@ def main():
         "workers": args.workers,
         "results": results,
     }, indent=2))
-    if any(result["errors"] or not result["requests"] for result in results.values()):
+    if any(result["errors"] or not result["requests"] for result in results.values()) or (
+        args.sample_resources and any(
+            not container["samples"] for result in results.values()
+            for container in result["resources"]["containers"].values()
+        )
+    ):
         raise SystemExit(1)
 
 

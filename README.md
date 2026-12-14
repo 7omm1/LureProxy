@@ -43,6 +43,8 @@ Para medir cuánto historial conserva Docker con rutas cortas, ejecuta `python3 
 
 Para comparar el rendimiento local, ejecuta `python3 tests/measure-proxy-performance.py`. El ensayo usa la misma mezcla sintética para el origen por HTTP, Caddy básico por HTTPS y LureProxy con señuelos y registros. Reporta p50, p95 y p99 de las solicitudes exitosas, tasa real y errores, y cuenta los accesos que permanecen en los logs de la última tanda. Usa `--seconds`, `--rate`, `--workers` y `--port` para repetirlo con otros parámetros. El origen publica un puerto de loopback solo en el proyecto temporal de la prueba.
 
+Añade `--sample-resources` para registrar la CPU media y máxima de las muestras y la mayor memoria observada por contenedor. Para dar tiempo a Docker a recoger varias muestras, usa una tanda como `--seconds 30`. El informe incluye el número de muestras y los errores del muestreo.
+
 Para detener la instancia manual: `docker compose down`. Para eliminar también sus certificados de prueba: `docker compose down -v`.
 
 ## Importación local de eventos

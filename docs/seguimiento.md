@@ -32,7 +32,19 @@ El 13 de diciembre de 2026, hora de Perú, ejecuté `python3 tests/measure-proxy
 | Caddy básico por HTTPS | 3,918 | 4,862 | 6,656 |
 | LureProxy por HTTPS con señuelos y registros | 3,707 | 5,023 | 7,209 |
 
-La diferencia de p95 entre LureProxy y el origen directo fue de 1,858 ms en esta tanda. La comparación incluye el cambio de protocolo y el comportamiento de las conexiones de cada configuración. Docker conservó los 1200 accesos de LureProxy. Quedan por medir el uso de CPU y memoria, el comportamiento con una carga más larga y el rendimiento con el sitio de prueba definitivo.
+La diferencia de p95 entre LureProxy y el origen directo fue de 1,858 ms en esta tanda. La comparación incluye el cambio de protocolo y el comportamiento de las conexiones de cada configuración. Docker conservó los 1200 accesos de LureProxy.
+
+Repetí la comparación con `--seconds 30 --rate 200 --workers 12 --sample-resources` en el mismo equipo. Cada configuración completó 6000 solicitudes sin errores y Docker conservó los 6000 accesos de LureProxy. El p95 fue de 3,453 ms para el origen directo, 4,759 ms para Caddy básico y 4,960 ms para LureProxy.
+
+| Tanda | Contenedor | Muestras | CPU media | CPU máxima observada | Memoria máxima observada |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Origen directo | Origen | 15 | 30,66 % | 35,83 % | 13,81 MiB |
+| Caddy básico | Origen | 10 | 31,07 % | 34,26 % | 13,31 MiB |
+| Caddy básico | Proxy | 10 | 43,09 % | 48,62 % | 25,34 MiB |
+| LureProxy | Origen | 10 | 27,62 % | 31,40 % | 13,38 MiB |
+| LureProxy | Proxy | 10 | 44,40 % | 50,70 % | 26,92 MiB |
+
+Los máximos corresponden a las muestras de `docker stats` durante la carga. Queda comprobar el rendimiento con el sitio de prueba definitivo.
 
 ## Qué sigue
 
