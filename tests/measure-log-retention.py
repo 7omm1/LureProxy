@@ -1,7 +1,6 @@
 """Measure access log retention in a disposable, loopback-only Compose project."""
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor, wait
 from contextlib import closing
 from datetime import datetime, timezone
 from http.client import HTTPSConnection, HTTPException
@@ -14,76 +13,16 @@ import sys
 import time
 from uuid import uuid4
 
+from local_traffic import TRAFFIC, generate, request
+
 
 START = "/log-retention-start"
 END = "/log-retention-end"
-TRAFFIC = (
-    [("GET", "/", 200)] * 8
-    + [("GET", "/articles", 200)] * 5
-    + [("GET", "/assets/main.css", 200)] * 3
-    + [("POST", "/api/contact", 204)]
-    + [("GET", "/admin-old", 200), ("GET", "/backup.zip", 200), ("GET", "/.env", 200)]
-)
-
-
-def request(connection, method, path, expected):
-    body = b'{"message":"synthetic traffic"}' if method == "POST" else None
-    connection.request(method, path, body=body)
-    reply = connection.getresponse()
-    reply.read()
-    if reply.status != expected:
-        raise HTTPException(f"{method} {path} returned {reply.status}, expected {expected}")
 
 
 def mark(port, context, path):
     with closing(HTTPSConnection("localhost", port, context=context, timeout=4)) as connection:
         request(connection, "GET", path, 200)
-
-
-def generate(port, duration, rate, workers, context):
-    started = time.monotonic()
-    deadline = started + duration
-
-    def worker(index):
-        sent = failures = 0
-        first_error = None
-        with closing(HTTPSConnection("localhost", port, context=context, timeout=4)) as connection:
-            while time.monotonic() < deadline:
-                due = started + index / rate
-                if due >= deadline:
-                    break
-                delay = due - time.monotonic()
-                if delay > 0:
-                    time.sleep(delay)
-                if time.monotonic() >= deadline:
-                    break
-                sent += 1
-                try:
-                    request(connection, *TRAFFIC[index % len(TRAFFIC)])
-                except (OSError, HTTPException) as error:
-                    failures += 1
-                    first_error = first_error or str(error)
-                    connection.close()
-                index += workers
-        return sent, failures, first_error
-
-    with ThreadPoolExecutor(max_workers=workers) as executor:
-        jobs = [executor.submit(worker, index) for index in range(workers)]
-        pending = jobs
-        while pending:
-            _, pending = wait(pending, timeout=60)
-            if pending:
-                print(f"Traffic running for {time.monotonic() - started:.0f} seconds", file=sys.stderr, flush=True)
-        results = [job.result() for job in jobs]
-    elapsed = time.monotonic() - started
-    sent = sum(result[0] for result in results)
-    return {
-        "duration_seconds": round(elapsed, 2),
-        "requests": sent,
-        "errors": sum(result[1] for result in results),
-        "requests_per_second": round(sent / elapsed, 2),
-        "first_error": next((result[2] for result in results if result[2]), None),
-    }
 
 
 def measure_logs(proxy, started_at):
@@ -161,7 +100,10 @@ def main():
 
         started_at = time.time()
         mark(args.port, context, START)
-        traffic = generate(args.port, args.seconds, args.rate, args.workers, context)
+        traffic = generate(
+            lambda: HTTPSConnection("localhost", args.port, context=context, timeout=4),
+            TRAFFIC, args.seconds, args.rate, args.workers,
+        )
         mark(args.port, context, END)
         proxy = subprocess.check_output([*compose, "ps", "-q", "proxy"], env=env, text=True).strip()
         retained = measure_logs(proxy, started_at)

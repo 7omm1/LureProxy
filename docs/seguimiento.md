@@ -22,6 +22,18 @@ La prueba `python3 tests/measure-log-retention.py` usa un proyecto Compose aisla
 
 El 13 de diciembre de 2026, en Linux x86-64 con un Intel Core i5-13420H, Caddy 2.10.2 y Docker Compose 5.8.1, se completaron **120 000 solicitudes en 300 s**, a 400 solicitudes por segundo y sin errores. Docker conservó **88 635 accesos** en una ventana de **221,59 s**, desde las 19:47:11,741 hasta las 19:50:53,331 UTC. El marcador inicial salió de la rotación. Los tres archivos ocuparon **28 244 986 bytes**. Esa ventana corresponde a esta tasa y mezcla de solicitudes sintéticas.
 
+## Rendimiento local
+
+El 13 de diciembre de 2026, hora de Perú, ejecuté `python3 tests/measure-proxy-performance.py --seconds 6 --rate 200 --workers 12` en Linux x86-64 con un Intel Core i5-13420H, Caddy 2.10.2 y Docker Compose 5.8.1. Cada configuración completó 1200 solicitudes, unas 200 por segundo, sin errores. La mezcla fue de 80 % de lecturas al origen, 5 % de envíos al origen y 15 % de solicitudes a rutas de señuelo. Solo la configuración completa sirvió esas tres rutas como señuelos.
+
+| Configuración | p50 (ms) | p95 (ms) | p99 (ms) |
+| --- | ---: | ---: | ---: |
+| Origen directo por HTTP | 2,492 | 3,165 | 3,479 |
+| Caddy básico por HTTPS | 3,918 | 4,862 | 6,656 |
+| LureProxy por HTTPS con señuelos y registros | 3,707 | 5,023 | 7,209 |
+
+La diferencia de p95 entre LureProxy y el origen directo fue de 1,858 ms en esta tanda. La comparación incluye el cambio de protocolo y el comportamiento de las conexiones de cada configuración. Docker conservó los 1200 accesos de LureProxy. Quedan por medir el uso de CPU y memoria, el comportamiento con una carga más larga y el rendimiento con el sitio de prueba definitivo.
+
 ## Qué sigue
 
 La primera prueba de compatibilidad de la fase 1 pasó con un origen sintético aislado en Compose. Comprueba que el proxy conserva la cookie de sesión y sus atributos, entrega intacto un archivo binario por multipart, responde `413` si la carga supera 1 MiB y permite un intercambio de mensajes por WebSocket. Se puede repetir con `bash tests/origin-compat.sh`. Queda probar estos flujos con el sitio que se elija para la fase 1.
