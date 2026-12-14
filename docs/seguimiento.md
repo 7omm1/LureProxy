@@ -38,6 +38,8 @@ La CLI de copia y restauración conserva los eventos, los puntos de lectura y el
 
 El recolector guarda los recuentos de la última captura correcta por sitio. El panel los presenta junto al estado de la última observación, incluso cuando esa observación informa de un fallo. Las bases anteriores muestran los recuentos después de la próxima captura correcta.
 
+El recolector puede emitir alertas locales en JSON con un límite de frecuencia persistente por sitio. La prueba unitaria cubre el vencimiento del intervalo, la separación entre sitios y la recuperación. La prueba con Compose detiene y levanta el origen para comprobar el aviso, la supresión del duplicado y la recuperación.
+
 La [decisión 0002](decisiones/0002-publicacion-bloqueos.md) define la recarga mediante un socket Unix privado. La prueba local aplicó un `403` para una ruta de prueba, conservó la regla al rechazar una configuración inválida y recuperó el `200` al volver a la base. Una segunda regla recuperó el `200` al vencer sin otra recarga, con Caddy evaluando la hora en cada solicitud.
 
 El panel ya recibe propuestas y solicitudes de reversión. El operador revisa cada solicitud guardada y la procesa con la CLI del publicador, que aplica las mismas validaciones y comprobaciones HTTP que para una propuesta directa.

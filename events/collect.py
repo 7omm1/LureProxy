@@ -46,7 +46,7 @@ def collect(database, site, compose, days=None):
     return counts
 
 
-def record_status(database, site, compose, interval, counts):
+def record_status(database, site, compose, interval, counts, alert_cooldown=None):
     collected = counts is not None
     proxy_running = origin_running = None
     try:
@@ -81,6 +81,7 @@ def record_status(database, site, compose, interval, counts):
             expired INTEGER
         );
     """)
+    alert = None
     with database:
         status = database.execute("""
             INSERT INTO collection_status (site, observed_at, last_success, interval_seconds,
@@ -110,6 +111,42 @@ def record_status(database, site, compose, interval, counts):
                     expired = excluded.expired
             """, (site, now, counts["imported"], counts["duplicate"], counts["ignored"],
                   counts["invalid"], counts.get("pruned"), counts.get("expired")))
+        if status.rowcount and alert_cooldown is not None:
+            issues = []
+            if not collected:
+                issues.append("collection_failed")
+            if proxy_running is None:
+                issues.append("service_state_unavailable")
+            if proxy_running == 0:
+                issues.append("proxy_stopped")
+            if origin_running == 0:
+                issues.append("origin_stopped")
+            alert = record_alert(database, site, now, issues, alert_cooldown)
+    if alert is not None:
+        print(json.dumps(alert), file=sys.stderr, flush=True)
+
+
+def record_alert(database, site, now, issues, cooldown):
+    database.execute("""
+        CREATE TABLE IF NOT EXISTS collection_alerts (
+            site TEXT PRIMARY KEY,
+            last_alert_at INTEGER NOT NULL,
+            active INTEGER NOT NULL
+        )
+    """)
+    if issues:
+        change = database.execute("""
+            INSERT INTO collection_alerts (site, last_alert_at, active) VALUES (?, ?, 1)
+            ON CONFLICT(site) DO UPDATE SET last_alert_at = excluded.last_alert_at, active = 1
+            WHERE collection_alerts.last_alert_at <= ?
+        """, (site, now, now - cooldown))
+    else:
+        change = database.execute(
+            "UPDATE collection_alerts SET active = 0 WHERE site = ? AND active = 1", (site,)
+        )
+    if change.rowcount:
+        return {"type": "collection_alert", "site": site, "observed_at": now,
+                "state": "warning" if issues else "recovered", "issues": issues}
 
 
 def main():
@@ -118,6 +155,8 @@ def main():
     parser.add_argument("--site", required=True)
     parser.add_argument("--compose-file", action="append", default=[])
     parser.add_argument("--interval", type=int, help="repeat every N seconds (default: collect once)")
+    parser.add_argument("--alert-cooldown", type=int, metavar="SECONDS",
+                        help="emit local warnings at most once per site per SECONDS")
     add_retention_option(parser)
     args = parser.parse_args()
     days = retention_days(parser, args)
@@ -125,6 +164,8 @@ def main():
         parser.error("--site must contain 1–64 ASCII letters, digits, underscores or hyphens")
     if args.interval is not None and args.interval < 1:
         parser.error("--interval must be at least one second")
+    if args.alert_cooldown is not None and not 1 <= args.alert_cooldown <= sys.maxsize:
+        parser.error("--alert-cooldown must be a positive number of seconds")
     compose = ["docker", "compose"]
     for file in args.compose_file:
         compose.extend(["-f", file])
@@ -138,11 +179,12 @@ def main():
                     except (OSError, RuntimeError, sqlite3.Error):
                         database.rollback()
                         try:
-                            record_status(database, args.site, compose, args.interval, counts=None)
+                            record_status(database, args.site, compose, args.interval,
+                                          counts=None, alert_cooldown=args.alert_cooldown)
                         except sqlite3.Error as error:
                             print(f"Could not save collection status: {error}", file=sys.stderr, flush=True)
                         raise
-                    record_status(database, args.site, compose, args.interval, counts)
+                    record_status(database, args.site, compose, args.interval, counts, args.alert_cooldown)
                 print(json.dumps(counts), flush=True)
             except (OSError, RuntimeError, sqlite3.Error) as error:
                 if args.interval is None:

@@ -106,6 +106,8 @@ Si ejecutas el recolector, el panel muestra la última observación de Caddy y d
 
 El panel muestra los importados, duplicados y las líneas ignoradas o inválidas de la última captura correcta por sitio. Si usas retención, también muestra los eventos eliminados de SQLite y las entradas omitidas por antigüedad. Un fallo posterior conserva los recuentos de la última captura correcta y actualiza el estado del recolector.
 
+Para recibir alertas locales, añade `--alert-cooldown 300` al recolector periódico. Si falla la captura, se detiene Caddy o el origen, o Docker no puede informar su estado, el recolector escribe un aviso JSON en la salida de errores con `type: collection_alert`. Limita los avisos de advertencia a uno por sitio cada 300 segundos, incluso si el recolector se reinicia con la misma base. Cuando una captura y ambos servicios vuelven a estar correctos, emite un aviso de recuperación si había una advertencia abierta.
+
 La pestaña **Reglas** muestra la versión confirmada, la vigencia de sus reglas y los 30 intentos de publicación más recientes. Inicia el panel con la misma variable `LUREPROXY_PUBLISH_STATE` del publicador local para consultar el historial y enviar propuestas o solicitudes de reversión. El panel devuelve un identificador para que un operador revise y procese la solicitud desde la línea de comandos. La [decisión 0002](docs/decisiones/0002-publicacion-bloqueos.md) incluye el procedimiento.
 
 ## Límites

@@ -263,7 +263,9 @@ docker compose stop origin >/dev/null
 curl -ksS --fail "https://localhost:${LUREPROXY_PORT}/.env" | grep -Fq 'The requested resource is unavailable.'
 status=$(curl -ksS -o /dev/null -w '%{http_code}' "https://localhost:${LUREPROXY_PORT}/")
 [[ "$status" == '502' ]]
-"${collect[@]}" >/dev/null
+collect+=(--alert-cooldown 300)
+"${collect[@]}" >/dev/null 2>"$scratch/warning.log"
+"${collect[@]}" >/dev/null 2>"$scratch/suppressed.log"
 python3 - "$scratch/restored.sqlite" <<'PY'
 import sqlite3
 import sys
@@ -284,4 +286,18 @@ for attempt in $(seq 1 40); do
   sleep 1
 done
 [[ "$recovered" == 'true' ]]
+"${collect[@]}" >/dev/null 2>"$scratch/recovered.log"
+python3 - "$scratch" <<'PY'
+import json
+from pathlib import Path
+import sys
+
+directory = Path(sys.argv[1])
+warning = json.loads((directory / "warning.log").read_text())
+assert warning["type"] == "collection_alert" and warning["site"] == "integration", warning
+assert warning["state"] == "warning" and warning["issues"] == ["origin_stopped"], warning
+assert not (directory / "suppressed.log").read_text()
+recovered = json.loads((directory / "recovered.log").read_text())
+assert recovered["state"] == "recovered" and recovered["issues"] == [], recovered
+PY
 echo 'Smoke tests passed.'
