@@ -13,6 +13,18 @@ El publicador debe comprobar que cada candidata conserva exactamente el socket p
 
 `python3 proxy/render_candidate.py` lee por entrada estándar una propuesta JSON completa con `base_version`, `author`, `reason` y `rules`. Cada regla incluye `id`, `path` literal, `ip` de conexión, `except_ips` (direcciones o redes CIDR) y `expires_at` en segundos Unix. Una lista `rules` vacía genera la configuración base con el socket privado. El comando escribe un Caddyfile candidato por salida estándar. La comparación con la versión activa y el registro de la propuesta corresponden al publicador.
 
+## Simulación sobre accesos guardados
+
+Antes de publicar una propuesta directa, puedes medir el alcance de sus reglas sobre todos los eventos conservados para un sitio:
+
+```bash
+python3 proxy/simulate.py --database "$event_db" --site local < propuesta.json
+```
+
+La simulación valida la propuesta igual que el generador y compara la ruta literal y la IP de conexión registradas, aplicando las excepciones. Trata las reglas vigentes de la propuesta como si se aplicaran hoy al conjunto histórico. En el JSON, `matched` cuenta las coincidencias y `previously_successful` señala cuántas devolvieron originalmente HTTP 2xx o 3xx. El total cuenta cada solicitud una sola vez. Los conteos por regla pueden solaparse.
+
+El comando abre SQLite en modo lectura y funciona con el proxy detenido. El resultado depende de los eventos conservados y de la IP que observó Caddy. La publicación sigue comprobando la versión de partida y el comportamiento en HTTP por separado.
+
 ## Reversión y vencimiento
 
 Una reversión publica una nueva versión con las reglas de la versión elegida que sigan vigentes. Al arrancar tras un fallo, el publicador reconcilia los cambios pendientes con la configuración activa antes de aceptar propuestas. El arranque del proxy debe recuperar la última configuración confirmada y excluir reglas ya vencidas. Antes de habilitar bloqueos temporales, hay que comprobar que también vencen si el panel o el publicador se detienen.

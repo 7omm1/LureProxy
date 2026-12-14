@@ -28,6 +28,8 @@ La primera prueba de compatibilidad de la fase 1 pasó con un origen sintético 
 
 La misma prueba comprueba que se pueden configurar tres rutas de señuelo propias y que las rutas retiradas vuelven al origen. La lista inicial se mantiene en `proxy/decoy-routes.caddy` y cada instalación puede indicar otro archivo mediante `LUREPROXY_DECOY_ROUTES`.
 
+Ya se puede simular una propuesta de bloqueo con los accesos guardados de un sitio. El informe cuenta las solicitudes que coinciden y las que antes recibieron una respuesta exitosa o de redirección. La prueba automatizada cubre reglas superpuestas, excepciones y separación por sitio. La [decisión 0002](decisiones/0002-publicacion-bloqueos.md#simulación-sobre-accesos-guardados) incluye el comando.
+
 La [decisión 0002](decisiones/0002-publicacion-bloqueos.md) define la recarga mediante un socket Unix privado. La prueba local aplicó un `403` para una ruta de prueba, conservó la regla al rechazar una configuración inválida y recuperó el `200` al volver a la base. Una segunda regla recuperó el `200` al vencer sin otra recarga, con Caddy evaluando la hora en cada solicitud.
 
 El panel ya recibe propuestas y solicitudes de reversión. El operador revisa cada solicitud guardada y la procesa con la CLI del publicador, que aplica las mismas validaciones y comprobaciones HTTP que para una propuesta directa.
