@@ -22,6 +22,8 @@ La prueba `python3 tests/measure-log-retention.py` usa un proyecto Compose aisla
 
 El 13 de diciembre de 2026, en Linux x86-64 con un Intel Core i5-13420H, Caddy 2.10.2 y Docker Compose 5.8.1, se completaron **120 000 solicitudes en 300 s**, a 400 solicitudes por segundo y sin errores. Docker conservó **88 635 accesos** en una ventana de **221,59 s**, desde las 19:47:11,741 hasta las 19:50:53,331 UTC. El marcador inicial salió de la rotación. Los tres archivos ocuparon **28 244 986 bytes**. Esa ventana corresponde a esta tasa y mezcla de solicitudes sintéticas.
 
+También probé la recuperación tras detener el recolector durante tres tandas. Con el umbral acelerado de 4 KB, Caddy atendió 603 solicitudes y el recolector recuperó los 35 accesos que Docker aún conservaba. Con el umbral habitual de 10 MB, Caddy atendió 12 603 solicitudes con rutas de prueba largas y marcadores. El recolector recuperó 3209 accesos y 9394 ya habían salido de la rotación. En ambas variantes se conservaron los eventos importados antes de la parada y la segunda lectura no creó duplicados. Estos recuentos dependen de la tasa y del tamaño de los registros de cada tanda.
+
 ## Rendimiento local
 
 El 13 de diciembre de 2026, hora de Perú, ejecuté `python3 tests/measure-proxy-performance.py --seconds 6 --rate 200 --workers 12` en Linux x86-64 con un Intel Core i5-13420H, Caddy 2.10.2 y Docker Compose 5.8.1. Cada configuración completó 1200 solicitudes, unas 200 por segundo, sin errores. La mezcla fue de 80 % de lecturas al origen, 5 % de envíos al origen y 15 % de solicitudes a rutas de señuelo. Solo la configuración completa sirvió esas tres rutas como señuelos.
