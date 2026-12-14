@@ -76,7 +76,7 @@ def render_candidate(proposal, now):
 
     template = Path(__file__).with_name("Caddyfile").read_text(encoding="utf-8")
     admin = "\tadmin off\n"
-    anchor = "\t@decoy path "
+    anchor = "\timport /etc/caddy/decoy-routes.caddy\n"
     if template.count(admin) != 1 or template.count(anchor) != 1:
         raise ValueError("unexpected Caddyfile template")
     template = template.replace(admin, f"\tadmin {SOCKET}\n", 1)

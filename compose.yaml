@@ -10,6 +10,12 @@ services:
       - "127.0.0.1:${LUREPROXY_PORT:-8443}:443"
     volumes:
       - ./proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - type: bind
+        source: ${LUREPROXY_DECOY_ROUTES:-./proxy/decoy-routes.caddy}
+        target: /etc/caddy/decoy-routes.caddy
+        read_only: true
+        bind:
+          create_host_path: false
       - ./decoys:/srv/decoys:ro
       - caddy_data:/data
       - caddy_config:/config

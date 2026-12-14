@@ -32,13 +32,7 @@ https://localhost {
 	log_append method {http.request.method}
 	log_append path {http.request.orig_uri.path}
 
-	@decoy path /admin-old /backup.zip /.env
-	handle @decoy {
-		root * /srv/decoys
-		rewrite * /index.html
-		header Content-Type "text/html; charset=utf-8"
-		file_server
-	}
+	import /etc/caddy/decoy-routes.caddy
 	handle {
 		request_body {
 			max_size 1MiB

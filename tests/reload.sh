@@ -34,7 +34,9 @@ wait_for_proxy
 status 200 /reload-check
 
 "${compose[@]}" exec -T proxy sh -ec '
-  awk '"'"'/@decoy path/ { while ((getline line < "/dev/stdin") > 0) print line } { print }'"'"' \
+  awk '"'"'$1 == "import" && $2 == "/etc/caddy/decoy-routes.caddy" {
+    while ((getline line < "/dev/stdin") > 0) print line
+  } { print }'"'"' \
     /run/lureproxy/base.caddy > /run/lureproxy/blocked.caddy
 ' <<'CADDY'
 	@blocked {

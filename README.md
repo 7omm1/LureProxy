@@ -18,6 +18,14 @@ docker compose logs proxy
 
 El certificado local de Caddy es autofirmado por su autoridad interna; `-k` se usa únicamente para esta prueba local y desactiva la verificación TLS. El proxy solo escucha en `127.0.0.1`. La app de ejemplo no publica puertos. Las rutas señuelo son `/admin-old`, `/backup.zip` y `/.env`.
 
+Para usar otras rutas en una instalación local, copia `proxy/decoy-routes.caddy` a un archivo propio y cambia la lista de rutas literales de `@decoy path`. Comprueba primero que las rutas nuevas estén libres en el origen. Quita una ruta de la lista para devolverla al origen.
+
+```bash
+LUREPROXY_DECOY_ROUTES=./mis-senuelos.caddy docker compose up -d --force-recreate proxy
+```
+
+Guarda `LUREPROXY_DECOY_ROUTES` en el `.env` local si quieres reutilizar esa configuración. Si usas el publicador y ya existe una versión confirmada, el proxy arranca con esa versión. La lista nueva entra en vigor al confirmar la siguiente publicación usando el mismo archivo de rutas.
+
 Los logs JSON incluyen IP de conexión, método y ruta sin consulta; no incluyen encabezados, cookies ni cuerpos. La ruta podría contener secretos si se incluyen en ella: no usar datos reales. La IP es la del último salto, no necesariamente la del visitante original. El servicio no confía en cabeceras reenviadas ni identifica al atacante. Docker rota los registros del proxy con un umbral de 10 MB y conserva hasta tres archivos; esto limita su crecimiento, pero no garantiza una retención por tiempo ni limita otros usos de disco.
 
 Ejecutar pruebas y limpiar sus contenedores y volúmenes aislados:
