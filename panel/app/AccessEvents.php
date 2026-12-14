@@ -9,15 +9,24 @@ use Symfony\Component\HttpFoundation\Response;
 
 final class AccessEvents
 {
+    private const WINDOWS = ['5' => 300, '15' => 900, '60' => 3600];
+
     public function __invoke(Request $request): Response
     {
         $filters = [];
-        foreach (['day', 'site', 'path', 'ip', 'rule', 'action'] as $field) {
+        foreach (['day', 'site', 'path', 'ip', 'rule', 'action', 'window'] as $field) {
             $value = $request->query->all()[$field] ?? '';
             if (!is_string($value) || strlen($value) > 512) {
                 return response('Filtro inválido.', 400);
             }
             $filters[$field] = $value;
+        }
+        $window = self::WINDOWS[$filters['window']] ?? null;
+        if ($filters['window'] !== '' && $window === null) {
+            return response('Ventana inválida.', 400);
+        }
+        if ($window !== null && $filters['day'] === '') {
+            $filters['day'] = gmdate('Y-m-d');
         }
 
         $conditions = [];
@@ -66,8 +75,23 @@ final class AccessEvents
                 PDO::ATTR_TIMEOUT => 2,
             ]);
             $where = $conditions ? ' WHERE '.implode(' AND ', $conditions) : '';
-            $query = $database->prepare('SELECT occurred_at, site, client_ip, method, path, status, rule_id '
-                .'FROM access_events'.$where.' ORDER BY occurred_at DESC, event_key DESC LIMIT 101');
+            $sql = 'SELECT occurred_at, site, client_ip, method, path, status, rule_id '
+                .'FROM access_events'.$where.' ORDER BY occurred_at DESC, event_key DESC LIMIT 101';
+            if ($window !== null) {
+                $sql = "WITH filtered AS (
+                    SELECT site, client_ip, status, rule_id,
+                           unixepoch(substr(occurred_at, 1, 19)) AS second
+                    FROM access_events$where
+                )
+                SELECT site, client_ip,
+                       second - ((second % $window + $window) % $window) AS window_start,
+                       COUNT(*) AS accesses,
+                       SUM(CASE WHEN $blocked THEN 1 ELSE 0 END) AS blocks
+                FROM filtered
+                GROUP BY site, client_ip, window_start
+                ORDER BY window_start DESC, accesses DESC, site, client_ip LIMIT 101";
+            }
+            $query = $database->prepare($sql);
             $query->execute($values);
             $events = $query->fetchAll(PDO::FETCH_ASSOC);
             $services = $this->serviceStatus($database, $filters['site']);
@@ -80,6 +104,7 @@ final class AccessEvents
             'events' => array_slice($events, 0, 100),
             'limited' => count($events) > 100,
             'services' => $services,
+            'window' => $window,
         ]);
     }
 

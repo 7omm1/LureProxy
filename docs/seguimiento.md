@@ -30,6 +30,8 @@ La misma prueba comprueba que se pueden configurar tres rutas de señuelo propia
 
 Ya se puede simular una propuesta de bloqueo con los accesos guardados de un sitio. El informe cuenta las solicitudes que coinciden y las que antes recibieron una respuesta exitosa o de redirección. La prueba automatizada cubre reglas superpuestas, excepciones y separación por sitio. La [decisión 0002](decisiones/0002-publicacion-bloqueos.md#simulación-sobre-accesos-guardados) incluye el comando.
 
+La vista de accesos agrupa por sitio e IP de conexión en ventanas UTC de 5, 15 o 60 minutos y cuenta las solicitudes y los bloqueos. La prueba del panel comprueba el cambio de ventana con precisión de nanosegundos y la aplicación de los filtros.
+
 La [decisión 0002](decisiones/0002-publicacion-bloqueos.md) define la recarga mediante un socket Unix privado. La prueba local aplicó un `403` para una ruta de prueba, conservó la regla al rechazar una configuración inválida y recuperó el `200` al volver a la base. Una segunda regla recuperó el `200` al vencer sin otra recarga, con Caddy evaluando la hora en cada solicitud.
 
 El panel ya recibe propuestas y solicitudes de reversión. El operador revisa cada solicitud guardada y la procesa con la CLI del publicador, que aplica las mismas validaciones y comprobaciones HTTP que para una propuesta directa.

@@ -155,6 +155,23 @@ try {
     $rollbackPreview = $request($reversal->headers->get('Location').'&simular_sitio=local', $password);
     expect(str_contains($rollbackPreview->getContent(), 'No se pudo simular la solicitud.'), 'A rollback was simulated as a publication');
     expect(readlink($state.'/current') === 'v2-confirmed' && readlink($state.'/pending') === 'v3-pending', 'Queuing mutated publisher state');
+
+    $db = new PDO('sqlite:'.$file);
+    $insert = $db->prepare('INSERT INTO access_events VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+    $insert->execute(['3', '2026-12-13T15:04:59.999999999Z', 'local', '::1', 'GET', '/admin-old', 200, null]);
+    $insert->execute(['4', '2026-12-13T15:05:00.000000000Z', 'local', '::1', 'GET', '/admin-old', 403, 'test-rule']);
+    $insert->execute(['5', '2026-12-13T15:00:00.000000000Z', 'other', '::1', 'GET', '/admin-old', 403, 'test-rule']);
+    $insert = $db = null;
+
+    $groupsUrl = '/?day=2026-12-13&window=5&ip=%3A%3A1&path=admin';
+    $groups = $request($groupsUrl, $password)->getContent();
+    expect(str_contains($groups, '3 grupos'), 'Grouping merged windows or sites');
+    expect(preg_match('/2026-12-13 15:00<\/time><\/td>\s*<td>local<\/td>\s*<td class="mono">::1<\/td>\s*<td>2<\/td><td>1<\/td>/', $groups) === 1,
+        'Boundary event or blocked count is incorrect');
+    $blockedGroups = $request($groupsUrl.'&site=local&action=blocked', $password)->getContent();
+    expect(str_contains($blockedGroups, '2 grupos') && !str_contains($blockedGroups, '<td>other</td>'), 'Filters did not limit the groups');
+    expect($request('/?window=30', $password)->getStatusCode() === 400, 'An unsupported window was accepted');
+    expect(str_contains($request('/?window=15', $password)->getContent(), 'name="day" value="'.gmdate('Y-m-d').'"'), 'Grouping did not default to the UTC day');
     echo "Panel tests passed.\n";
 } finally {
     unlink($file);

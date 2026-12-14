@@ -42,8 +42,43 @@
                     <option value="other" @selected($filters['action'] === 'other')>Otros accesos</option>
                 </select>
             </label>
+            <label>Agrupar por IP y ventana (UTC)
+                <select name="window">
+                    <option value="" @selected($filters['window'] === '')>Sin agrupar</option>
+                    @foreach ([5, 15, 60] as $minutes)
+                        <option value="{{ $minutes }}" @selected($filters['window'] === (string) $minutes)>{{ $minutes }} minutos</option>
+                    @endforeach
+                </select>
+            </label>
             <div class="actions"><button type="submit">Filtrar</button><a href="/">Limpiar</a></div>
         </form>
+        @if ($window)
+            <section class="results" aria-label="Accesos agrupados">
+                <p class="summary">{{ count($events) }} grupos{{ $limited ? ' más recientes de los resultados' : '' }}</p>
+                @if ($events)
+                    <div class="table-scroll" tabindex="0" role="region" aria-label="Tabla de accesos agrupados">
+                        <table>
+                            <thead><tr>
+                                <th scope="col">Inicio de ventana (UTC)</th><th scope="col">Sitio</th><th scope="col">IP de conexión</th>
+                                <th scope="col">Accesos</th><th scope="col">Bloqueados</th>
+                            </tr></thead>
+                            <tbody>
+                                @foreach ($events as $group)
+                                    <tr>
+                                        <td><time datetime="{{ gmdate('c', $group['window_start']) }}">{{ gmdate('Y-m-d H:i', $group['window_start']) }}</time></td>
+                                        <td>{{ $group['site'] }}</td>
+                                        <td class="mono">{{ $group['client_ip'] }}</td>
+                                        <td>{{ $group['accesses'] }}</td><td>{{ $group['blocks'] }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @else
+                    <p class="empty">No hay accesos que coincidan con estos filtros.</p>
+                @endif
+            </section>
+        @else
         <section class="results" aria-label="Resultados de acceso">
             <p class="summary">{{ count($events) }} accesos{{ $limited ? ' más recientes de los resultados' : '' }}</p>
             @if ($events)
@@ -72,6 +107,7 @@
                 <p class="empty">No hay accesos que coincidan con estos filtros.</p>
             @endif
         </section>
+        @endif
     </main>
 </body>
 </html>
