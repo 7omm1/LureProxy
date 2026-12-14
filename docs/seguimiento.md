@@ -68,6 +68,8 @@ El recolector puede emitir alertas locales en JSON con un límite de frecuencia 
 
 La [decisión 0002](decisiones/0002-publicacion-bloqueos.md) define la recarga mediante un socket Unix privado. La prueba local aplicó un `403` para una ruta de prueba, conservó la regla al rechazar una configuración inválida y recuperó el `200` al volver a la base. Una segunda regla recuperó el `200` al vencer sin otra recarga, con Caddy evaluando la hora en cada solicitud.
 
+La suite de recarga comprueba el [conjunto versionado de solicitudes legítimas](../tests/legitimate-requests.json) con una regla activa. Incluye un envío JSON, rutas con consultas, rutas parecidas a la bloqueada, rutas del origen y los tres señuelos. El control de bloqueo para la misma IP se ejecuta antes y después del conjunto.
+
 El panel ya recibe propuestas y solicitudes de reversión. El operador revisa cada solicitud guardada y la procesa con la CLI del publicador, que aplica las mismas validaciones y comprobaciones HTTP que para una propuesta directa.
 
 El proyecto empezó con el nombre GhostShield. Ahora uso LureProxy en el repositorio y la configuración. El 13 de diciembre de 2026, hora de Perú, la [consulta RDAP de `lureproxy.com` en Verisign](https://rdap.verisign.com/com/v1/domain/lureproxy.com) devolvió HTTP 404 y [Namecheap](https://www.namecheap.com/domains/registration/results/?domain=lureproxy.com) mostró el dominio disponible a USD 12,08 por año.

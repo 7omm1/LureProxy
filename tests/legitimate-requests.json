@@ -1,0 +1,12 @@
+[
+  {"method": "GET", "path": "/", "status": 200, "body_contains": "LureProxy example origin"},
+  {"method": "GET", "path": "/articles?page=2", "status": 200, "body_contains": "LureProxy example origin"},
+  {"method": "GET", "path": "/assets/main.css", "status": 200, "body_contains": "LureProxy example origin"},
+  {"method": "GET", "path": "/.well-known/security.txt", "status": 200, "body_contains": "LureProxy example origin"},
+  {"method": "GET", "path": "/reload-check-extra", "status": 200, "body_contains": "LureProxy example origin"},
+  {"method": "GET", "path": "/reload-check/details", "status": 200, "body_contains": "LureProxy example origin"},
+  {"method": "GET", "path": "/admin-old", "status": 200, "body_contains": "The requested resource is unavailable."},
+  {"method": "GET", "path": "/backup.zip", "status": 200, "body_contains": "The requested resource is unavailable."},
+  {"method": "GET", "path": "/.env", "status": 200, "body_contains": "The requested resource is unavailable."},
+  {"method": "POST", "path": "/api/contact", "status": 204, "body": {"message": "synthetic form submission"}}
+]

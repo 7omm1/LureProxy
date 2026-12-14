@@ -57,6 +57,8 @@ Para restaurar las reglas de una versión confirmada, usa `--rollback-to N` y en
 
 `bash tests/reload.sh` comprueba la recarga, el rechazo de propuestas obsoletas, la reversión si falla una comprobación HTTP y la recuperación de una operación pendiente. También verifica la ruta exacta, las excepciones, el vencimiento y la recuperación de la versión confirmada al recrear el contenedor tras una recarga sin confirmar. Cubre la reversión manual antes y después del vencimiento y simula la pérdida de la respuesta antes y después de aplicar la recarga.
 
+La misma prueba usa el [conjunto de solicitudes legítimas](../../tests/legitimate-requests.json) mientras está activa la regla temporal para `/reload-check`. Desde la misma IP de conexión, la ruta de control debe devolver `403` antes y después del conjunto. Las solicitudes legítimas deben recibir sus estados previstos y, donde corresponda, el contenido esperado del origen o del señuelo.
+
 La pestaña **Reglas** del panel local lee `current`, `pending` y el historial del mismo `LUREPROXY_PUBLISH_STATE`. Para proponer un cambio, envía el conjunto completo de reglas como arreglo JSON. Para pedir una reversión, elige la versión a restaurar. El panel guarda la solicitud en `requests/<id>.json` con el autor autenticado y la versión confirmada que se mostró en el formulario. La solicitud permanece disponible para revisión.
 
 **Solicitudes guardadas** muestra hasta 30 entradas recientes, con su autor, motivo, versión de partida y tipo de operación. Abre el identificador para revisar las reglas propuestas o la versión que pide restaurar la solicitud. Los intentos de publicación que conservan el identificador enlazan al mismo detalle.

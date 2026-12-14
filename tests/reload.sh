@@ -105,6 +105,7 @@ grep -Fq "\"submission_id\": \"$queued_publish\"" "$LUREPROXY_PUBLISH_STATE/curr
 status 403 /reload-check
 status 200 /reload-check-extra
 status 200 /
+python3 tests/check-legitimate-requests.py "${compose[@]}"
 
 if failure=$("${publish[@]}" <<<"$proposal" 2>&1); then
   echo 'Publisher accepted a stale proposal' >&2
