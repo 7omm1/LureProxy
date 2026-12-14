@@ -32,6 +32,14 @@ wait_for_proxy() {
 }
 wait_for_proxy
 status 200 /reload-check
+ca="$LUREPROXY_PUBLISH_STATE/test-root.crt"
+"${compose[@]}" exec -T proxy cat /data/caddy/pki/authorities/local/root.crt > "$ca"
+verify_tls() {
+  local body
+  body=$(curl -fsS --noproxy '*' --max-time 5 --cacert "$ca" "https://localhost:${LUREPROXY_PORT}/")
+  [[ "$body" == 'LureProxy example origin' ]]
+}
+verify_tls
 
 "${compose[@]}" exec -T proxy sh -ec '
   awk '"'"'$1 == "import" && $2 == "/etc/caddy/decoy-routes.caddy" {
@@ -201,6 +209,7 @@ status 403 /reload-check
 "${compose[@]}" up -d --force-recreate --no-deps proxy
 wait_for_proxy
 status 200 /reload-check
+verify_tls
 
 [[ "$("${publisher[@]}" --allow-path /reload-check --rollback-to 1 <<'JSON'
 {"base_version":3,"author":"integration-test","reason":"Skip expired rules in version 1"}

@@ -11,18 +11,23 @@ cleanup() {
 trap cleanup EXIT
 
 docker compose up -d
+ca="$scratch/caddy-root.crt"
+https=(curl -sS --noproxy '*' --cacert "$ca")
 for attempt in $(seq 1 40); do
-  if curl -ksS --max-time 2 "https://localhost:${LUREPROXY_PORT}/" >/dev/null 2>&1; then break; fi
+  if docker compose exec -T proxy cat /data/caddy/pki/authorities/local/root.crt > "$ca" 2>/dev/null &&
+    "${https[@]}" --fail --max-time 2 "https://localhost:${LUREPROXY_PORT}/" >/dev/null 2>&1; then
+    break
+  fi
   sleep 1
 done
-origin=$(curl -ksS --fail "https://localhost:${LUREPROXY_PORT}/")
+origin=$("${https[@]}" --fail --max-time 5 "https://localhost:${LUREPROXY_PORT}/")
 [[ "$origin" == 'LureProxy example origin' ]]
 # Assert the negotiated protocol so an HTTP/2 fallback cannot pass the test.
 header_response() {
   local version=$1 size=$2 padding
   printf -v padding '%*s' "$size" ''
   printf 'X-Test-Padding: %s\n' "${padding// /x}" |
-    curl -ksS --max-time 5 "--http${version}" --header @- \
+    "${https[@]}" --max-time 5 "--http${version}" --header @- \
       --write-out '\n%{http_version} %{http_code}' "https://localhost:${LUREPROXY_PORT}/"
 }
 for version in 1.1 2; do
@@ -34,21 +39,19 @@ result=$(header_response 1.1 65536)
 
 body_status() {
   head -c "$1" /dev/zero |
-    curl -ksS --max-time 10 --http1.1 -H 'Expect:' --data-binary @- \
+    "${https[@]}" --max-time 10 --http1.1 -H 'Expect:' --data-binary @- \
       -o /dev/null -w '%{http_code}' "https://localhost:${LUREPROXY_PORT}/"
 }
 [[ "$(body_status 1048576)" == '204' ]]
 [[ "$(body_status 1048577)" == '413' ]]
 
-python3 - "$LUREPROXY_PORT" <<'PY'
+python3 - "$LUREPROXY_PORT" "$ca" <<'PY'
 import socket
 import ssl
 import sys
 import time
 
-context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-context.check_hostname = False
-context.verify_mode = ssl.CERT_NONE
+context = ssl.create_default_context(cafile=sys.argv[2])
 
 
 def check_read_timeout(request, minimum, maximum):
@@ -71,12 +74,12 @@ check_read_timeout(
 )
 PY
 
-decoy=$(curl -ksS --fail -H 'Cookie: session=secret-cookie-xyz' -H 'Authorization: Bearer secret-token-xyz' "https://localhost:${LUREPROXY_PORT}/admin-old?secret=secret-query-xyz")
+decoy=$("${https[@]}" --fail -H 'Cookie: session=secret-cookie-xyz' -H 'Authorization: Bearer secret-token-xyz' "https://localhost:${LUREPROXY_PORT}/admin-old?secret=secret-query-xyz")
 [[ "$decoy" == *'The requested resource is unavailable.'* ]]
 for route in /backup.zip /.env; do
-  curl -ksS --fail "https://localhost:${LUREPROXY_PORT}${route}" | grep -Fq 'The requested resource is unavailable.'
+  "${https[@]}" --fail "https://localhost:${LUREPROXY_PORT}${route}" | grep -Fq 'The requested resource is unavailable.'
 done
-status=$(curl -ksS -o /dev/null -w '%{http_code}' -X POST -H 'X-Forwarded-For: 203.0.113.123' \
+status=$("${https[@]}" -o /dev/null -w '%{http_code}' -X POST -H 'X-Forwarded-For: 203.0.113.123' \
   --data 'secret-body-xyz' "https://localhost:${LUREPROXY_PORT}/admin-old")
 [[ "$status" == '405' ]]
 [[ -z "$(docker compose port origin 8000 2>/dev/null)" ]]
@@ -205,7 +208,7 @@ with sqlite3.connect(sys.argv[1]) as db:
 PY
 collect+=(--retention-days 30)
 retention=$("${collect[@]}")
-curl -kfsS "https://localhost:${LUREPROXY_PORT}/collection-resume-check" >/dev/null
+"${https[@]}" --fail "https://localhost:${LUREPROXY_PORT}/collection-resume-check" >/dev/null
 for attempt in $(seq 1 20); do
   result=$("${collect[@]}")
   [[ "$result" == *'"imported": 1'* ]] && break
@@ -260,8 +263,8 @@ PY
 
 # Origin never emits request logs, but prove decoys bypass it by stopping it.
 docker compose stop origin >/dev/null
-curl -ksS --fail "https://localhost:${LUREPROXY_PORT}/.env" | grep -Fq 'The requested resource is unavailable.'
-status=$(curl -ksS -o /dev/null -w '%{http_code}' "https://localhost:${LUREPROXY_PORT}/")
+"${https[@]}" --fail "https://localhost:${LUREPROXY_PORT}/.env" | grep -Fq 'The requested resource is unavailable.'
+status=$("${https[@]}" -o /dev/null -w '%{http_code}' "https://localhost:${LUREPROXY_PORT}/")
 [[ "$status" == '502' ]]
 collect+=(--alert-cooldown 300)
 "${collect[@]}" >/dev/null 2>"$scratch/warning.log"
@@ -279,7 +282,7 @@ PY
 docker compose start origin >/dev/null
 recovered=false
 for attempt in $(seq 1 40); do
-  if [[ "$(curl -ksS --max-time 2 "https://localhost:${LUREPROXY_PORT}/" 2>/dev/null || true)" == 'LureProxy example origin' ]]; then
+  if [[ "$("${https[@]}" --max-time 2 "https://localhost:${LUREPROXY_PORT}/" 2>/dev/null || true)" == 'LureProxy example origin' ]]; then
     recovered=true
     break
   fi

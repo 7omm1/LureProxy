@@ -11,12 +11,29 @@ Se necesita Docker con Compose. Desde este directorio:
 ```bash
 cp .env.example .env
 docker compose up -d
-curl -k https://localhost:8443/
-curl -k https://localhost:8443/admin-old
+```
+
+### Verificar HTTPS local
+
+Caddy emite el certificado de `localhost` con su CA interna. Copia el certificado público de esa CA y pásalo a curl para verificar tanto la cadena de confianza como el nombre del servidor. La confianza queda limitada a esos comandos.
+
+```bash
+ca_dir=$(mktemp -d)
+for intento in {1..20}; do
+  if docker compose exec -T proxy cat /data/caddy/pki/authorities/local/root.crt \
+    > "$ca_dir/caddy-root.crt" 2>/dev/null; then
+    break
+  fi
+  sleep 1
+done
+curl --fail --cacert "$ca_dir/caddy-root.crt" https://localhost:8443/
+curl --fail --cacert "$ca_dir/caddy-root.crt" https://localhost:8443/admin-old
 docker compose logs proxy
 ```
 
-El certificado local de Caddy es autofirmado por su autoridad interna; `-k` se usa únicamente para esta prueba local y desactiva la verificación TLS. El proxy solo escucha en `127.0.0.1`. La app de ejemplo no publica puertos. Las rutas señuelo son `/admin-old`, `/backup.zip` y `/.env`.
+El volumen `caddy_data` conserva la CA al reiniciar o recrear el contenedor. Si eliminas los volúmenes con `docker compose down -v`, Caddy generará otra CA al volver a arrancar y tendrás que volver a copiar su certificado público.
+
+El proxy solo escucha en `127.0.0.1`. La app de ejemplo no publica puertos. Las rutas señuelo son `/admin-old`, `/backup.zip` y `/.env`.
 
 Para usar otras rutas en una instalación local, copia `proxy/decoy-routes.caddy` a un archivo propio y cambia la lista de rutas literales de `@decoy path`. Comprueba primero que las rutas nuevas estén libres en el origen. Quita una ruta de la lista para devolverla al origen.
 
