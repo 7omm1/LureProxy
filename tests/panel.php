@@ -73,6 +73,21 @@ try {
     expect(str_contains($request('/?site=old-site', $password)->getContent(), 'Sin lecturas recientes'), 'Stale state was treated as recent');
     $failed = $request('/?site=failed-site', $password)->getContent();
     expect(str_contains($failed, 'Falló la última captura') && str_contains($failed, 'Desconocido'), 'A failed observation was not shown');
+    expect(!str_contains($failed, 'Resultados de la última captura correcta'), 'An older database incorrectly showed metrics');
+    $db = new PDO('sqlite:'.$file);
+    $db->exec('CREATE TABLE collection_metrics (site TEXT PRIMARY KEY, collected_at INTEGER, imported INTEGER, '
+        .'duplicate INTEGER, ignored INTEGER, invalid INTEGER, pruned INTEGER, expired INTEGER)');
+    $insert = $db->prepare('INSERT INTO collection_metrics VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+    $insert->execute(['failed-site', $now - 4, 7, 2, 3, 1, 0, 4]);
+    $insert->execute(['local', $now - 1, 9, 2, 3, 1, null, null]);
+    $insert = $db = null;
+    $failedWithMetrics = $request('/?site=failed-site', $password)->getContent();
+    expect(str_contains($failedWithMetrics, 'Falló la última captura')
+        && str_contains($failedWithMetrics, '<dt>Importados</dt><dd>7</dd>')
+        && str_contains($failedWithMetrics, '<dt>Eventos omitidos por antigüedad</dt><dd>4</dd>'),
+        'A failure hid or replaced metrics from the last successful capture');
+    expect(!str_contains($request('/?site=local', $password)->getContent(), '<dt>Importados</dt>'),
+        'The panel attributed metrics from an older capture to the latest one');
 
     $app['config']->set('panel.database', $file.'.missing');
     expect($request('/', $password)->getStatusCode() === 503, 'The missing database did not fail closed');

@@ -36,6 +36,8 @@ El panel permite descargar los accesos filtrados y los grupos en CSV o JSON. La 
 
 La CLI de copia y restauración conserva los eventos, los puntos de lectura y el estado del recolector en una base SQLite independiente. La prueba unitaria restaura una copia tomada con WAL activo y comprueba que contiene las transacciones confirmadas, que excluye las pendientes y que respeta un destino existente. La prueba con Docker Compose reanuda el recolector desde la base restaurada y verifica que la relectura evita duplicados.
 
+El recolector guarda los recuentos de la última captura correcta por sitio. El panel los presenta junto al estado de la última observación, incluso cuando esa observación informa de un fallo. Las bases anteriores muestran los recuentos después de la próxima captura correcta.
+
 La [decisión 0002](decisiones/0002-publicacion-bloqueos.md) define la recarga mediante un socket Unix privado. La prueba local aplicó un `403` para una ruta de prueba, conservó la regla al rechazar una configuración inválida y recuperó el `200` al volver a la base. Una segunda regla recuperó el `200` al vencer sin otra recarga, con Caddy evaluando la hora en cada solicitud.
 
 El panel ya recibe propuestas y solicitudes de reversión. El operador revisa cada solicitud guardada y la procesa con la CLI del publicador, que aplica las mismas validaciones y comprobaciones HTTP que para una propuesta directa.

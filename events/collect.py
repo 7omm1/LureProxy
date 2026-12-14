@@ -46,7 +46,8 @@ def collect(database, site, compose, days=None):
     return counts
 
 
-def record_status(database, site, compose, interval, collected):
+def record_status(database, site, compose, interval, counts):
+    collected = counts is not None
     proxy_running = origin_running = None
     try:
         services = subprocess.run(
@@ -69,9 +70,19 @@ def record_status(database, site, compose, interval, collected):
             proxy_running INTEGER,
             origin_running INTEGER
         );
+        CREATE TABLE IF NOT EXISTS collection_metrics (
+            site TEXT PRIMARY KEY,
+            collected_at INTEGER NOT NULL,
+            imported INTEGER NOT NULL,
+            duplicate INTEGER NOT NULL,
+            ignored INTEGER NOT NULL,
+            invalid INTEGER NOT NULL,
+            pruned INTEGER,
+            expired INTEGER
+        );
     """)
     with database:
-        database.execute("""
+        status = database.execute("""
             INSERT INTO collection_status (site, observed_at, last_success, interval_seconds,
                                            collection_ok, proxy_running, origin_running)
             VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -84,6 +95,21 @@ def record_status(database, site, compose, interval, collected):
                 origin_running = excluded.origin_running
             WHERE excluded.observed_at >= collection_status.observed_at
         """, (site, now, now if collected else None, interval, int(collected), proxy_running, origin_running))
+        if collected and status.rowcount:
+            database.execute("""
+                INSERT INTO collection_metrics (site, collected_at, imported, duplicate, ignored,
+                                                invalid, pruned, expired)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(site) DO UPDATE SET
+                    collected_at = excluded.collected_at,
+                    imported = excluded.imported,
+                    duplicate = excluded.duplicate,
+                    ignored = excluded.ignored,
+                    invalid = excluded.invalid,
+                    pruned = excluded.pruned,
+                    expired = excluded.expired
+            """, (site, now, counts["imported"], counts["duplicate"], counts["ignored"],
+                  counts["invalid"], counts.get("pruned"), counts.get("expired")))
 
 
 def main():
@@ -112,11 +138,11 @@ def main():
                     except (OSError, RuntimeError, sqlite3.Error):
                         database.rollback()
                         try:
-                            record_status(database, args.site, compose, args.interval, collected=False)
+                            record_status(database, args.site, compose, args.interval, counts=None)
                         except sqlite3.Error as error:
                             print(f"Could not save collection status: {error}", file=sys.stderr, flush=True)
                         raise
-                    record_status(database, args.site, compose, args.interval, collected=True)
+                    record_status(database, args.site, compose, args.interval, counts)
                 print(json.dumps(counts), flush=True)
             except (OSError, RuntimeError, sqlite3.Error) as error:
                 if args.interval is None:

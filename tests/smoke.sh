@@ -233,12 +233,29 @@ python3 events/backup.py "$scratch/collector.sqlite" "$scratch/snapshot.sqlite"
 python3 events/backup.py "$scratch/snapshot.sqlite" "$scratch/restored.sqlite"
 collect=(python3 events/collect.py --database "$scratch/restored.sqlite" --site integration --retention-days 30)
 restored=$("${collect[@]}")
-python3 - "$restored" <<'PY'
+if "${collect[@]}" --compose-file "$scratch/missing.yaml" >/dev/null 2>&1; then
+  echo 'Collection unexpectedly succeeded with a missing Compose file' >&2
+  exit 1
+fi
+python3 - "$restored" "$scratch/restored.sqlite" <<'PY'
 import json
+import sqlite3
 import sys
 
 result = json.loads(sys.argv[1])
 assert result["imported"] == 0 and result["duplicate"] > 0, result
+with sqlite3.connect(sys.argv[2]) as db:
+    status = db.execute(
+        "SELECT collection_ok FROM collection_status WHERE site = 'integration'"
+    ).fetchone()
+    assert status == (0,), status
+    metrics = db.execute("""
+        SELECT imported, duplicate, ignored, invalid, pruned, expired
+        FROM collection_metrics WHERE site = 'integration'
+    """).fetchone()
+    assert metrics == tuple(result[key] for key in (
+        "imported", "duplicate", "ignored", "invalid", "pruned", "expired",
+    )), metrics
 PY
 
 # Origin never emits request logs, but prove decoys bypass it by stopping it.

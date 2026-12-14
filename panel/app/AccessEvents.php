@@ -164,9 +164,15 @@ final class AccessEvents
         if (!$database->query("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'collection_status'")->fetchColumn()) {
             return [];
         }
-        $query = $database->prepare('SELECT site, observed_at, last_success, interval_seconds, '
-            .'collection_ok, proxy_running, origin_running FROM collection_status'
-            .($site === '' ? '' : ' WHERE site = ?').' ORDER BY site');
+        $metrics = $database->query("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'collection_metrics'")->fetchColumn();
+        $query = $database->prepare(
+            'SELECT status.*'.($metrics ? ', metrics.imported, metrics.duplicate, metrics.ignored, '
+                .'metrics.invalid, metrics.pruned, metrics.expired' : '')
+            .' FROM collection_status AS status'
+            .($metrics ? ' LEFT JOIN collection_metrics AS metrics ON metrics.site = status.site '
+                .'AND metrics.collected_at = status.last_success' : '')
+            .($site === '' ? '' : ' WHERE status.site = ?').' ORDER BY status.site'
+        );
         $query->execute($site === '' ? [] : [$site]);
         $services = $query->fetchAll(PDO::FETCH_ASSOC);
         $now = time();

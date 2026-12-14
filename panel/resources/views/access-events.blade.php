@@ -24,6 +24,18 @@
                             <div><dt>Última captura correcta (UTC)</dt><dd><time datetime="{{ gmdate('c', $sample['last_success']) }}">{{ gmdate('Y-m-d H:i:s', $sample['last_success']) }}</time></dd></div>
                         @endif
                     </dl>
+                    @isset($sample['imported'])
+                        <dl aria-label="Resultados de la última captura correcta">
+                            <div><dt>Importados</dt><dd>{{ $sample['imported'] }}</dd></div>
+                            <div><dt>Duplicados</dt><dd>{{ $sample['duplicate'] }}</dd></div>
+                            <div><dt>Líneas ignoradas</dt><dd>{{ $sample['ignored'] }}</dd></div>
+                            <div><dt>Líneas inválidas</dt><dd>{{ $sample['invalid'] }}</dd></div>
+                            @isset($sample['pruned'])
+                                <div><dt>Eventos eliminados por retención</dt><dd>{{ $sample['pruned'] }}</dd></div>
+                                <div><dt>Eventos omitidos por antigüedad</dt><dd>{{ $sample['expired'] }}</dd></div>
+                            @endisset
+                        </dl>
+                    @endisset
                 </div>
             @empty
                 <p class="empty-status">Aún no hay observaciones del recolector para esta vista.</p>
