@@ -82,6 +82,8 @@ Abre `http://127.0.0.1:8090` e inicia sesión como `lureproxy` con la contraseñ
 
 Para revisar patrones, elige una ventana de 5, 15 o 60 minutos. El panel aplica los mismos filtros y muestra hasta 100 grupos recientes por sitio, IP de conexión e inicio de ventana UTC, con el total de accesos y bloqueos de cada grupo. Si dejas la fecha en blanco, la agrupación usa el día UTC actual.
 
+**Descargar CSV** y **Descargar JSON** exportan los accesos o grupos que coinciden con los filtros ya aplicados, incluidos los resultados fuera de las 100 filas visibles. El CSV añade un apóstrofo a las celdas de texto que una hoja de cálculo podría interpretar como fórmulas. Usa JSON si necesitas los valores de texto originales.
+
 Si ejecutas el recolector, el panel muestra la última observación de Caddy y del origen en Docker Compose, junto con el estado de la captura. La hora UTC indica cuándo se tomó la muestra. Para una captura periódica, el panel marca que faltan lecturas después de dos intervalos más cinco segundos. La disponibilidad por HTTP se comprueba por separado.
 
 La pestaña **Reglas** muestra la versión confirmada, la vigencia de sus reglas y los 30 intentos de publicación más recientes. Inicia el panel con la misma variable `LUREPROXY_PUBLISH_STATE` del publicador local para consultar el historial y enviar propuestas o solicitudes de reversión. El panel devuelve un identificador para que un operador revise y procese la solicitud desde la línea de comandos. La [decisión 0002](docs/decisiones/0002-publicacion-bloqueos.md) incluye el procedimiento.

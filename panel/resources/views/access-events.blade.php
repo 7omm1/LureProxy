@@ -52,6 +52,10 @@
             </label>
             <div class="actions"><button type="submit">Filtrar</button><a href="/">Limpiar</a></div>
         </form>
+        <p class="actions">
+            <a href="/?{{ http_build_query($filters + ['export' => 'csv']) }}">Descargar CSV</a>
+            <a href="/?{{ http_build_query($filters + ['export' => 'json']) }}">Descargar JSON</a>
+        </p>
         @if ($window)
             <section class="results" aria-label="Accesos agrupados">
                 <p class="summary">{{ count($events) }} grupos{{ $limited ? ' más recientes de los resultados' : '' }}</p>

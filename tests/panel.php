@@ -172,6 +172,42 @@ try {
     expect(str_contains($blockedGroups, '2 grupos') && !str_contains($blockedGroups, '<td>other</td>'), 'Filters did not limit the groups');
     expect($request('/?window=30', $password)->getStatusCode() === 400, 'An unsupported window was accepted');
     expect(str_contains($request('/?window=15', $password)->getContent(), 'name="day" value="'.gmdate('Y-m-d').'"'), 'Grouping did not default to the UTC day');
+
+    $download = static function ($response): string {
+        ob_start();
+        try {
+            $response->sendContent();
+            return ob_get_contents();
+        } finally {
+            ob_end_clean();
+        }
+    };
+    expect($request('/?export=json')->getStatusCode() === 401, 'An unauthenticated export was allowed');
+    expect($request('/?export=csv', $password, '192.0.2.10')->getStatusCode() === 403, 'A remote export was allowed');
+    expect($request('/?export=xml', $password)->getStatusCode() === 400, 'An unsupported export format was accepted');
+
+    $groupExport = $request($groupsUrl.'&site=local&export=json', $password);
+    expect($groupExport->headers->hasCacheControlDirective('no-store'), 'The export allows caching');
+    expect(str_contains($groupExport->headers->get('Content-Disposition'), 'lureproxy-grupos.json'), 'The download filename is missing');
+    $groupRows = json_decode($download($groupExport), true, flags: JSON_THROW_ON_ERROR);
+    expect(count($groupRows) === 2 && $groupRows[0]['window_start'] === '2026-12-13T15:05:00Z'
+        && $groupRows[1]['accesses'] === 2 && $groupRows[1]['window_minutes'] === 5, 'Grouped export did not preserve the same filters or windows');
+
+    $db = new PDO('sqlite:'.$file);
+    $insert = $db->prepare('INSERT INTO access_events VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+    for ($index = 0; $index < 105; $index++) {
+        $insert->execute(['export-'.$index, '2026-12-13T15:00:00.000000000Z', '-local',
+            '192.0.2.10', 'GET', '/test,"value"', 403, '-rule']);
+    }
+    $insert = $db = null;
+    $csv = $download($request('/?site=-local&export=csv', $password));
+    $csvRows = explode("\r\n", rtrim($csv, "\r\n"));
+    expect(count($csvRows) === 106, 'CSV omitted rows beyond the panel display limit');
+    $cells = str_getcsv($csvRows[1], escape: '');
+    expect($cells[1] === "'-local" && $cells[4] === '/test,"value"' && $cells[6] === "'-rule",
+        'CSV did not neutralize formulas or preserve quoting');
+    $emptyExport = $request('/?site=missing&export=json', $password);
+    expect(trim($download($emptyExport)) === '[]', 'An empty JSON export did not return an array');
     echo "Panel tests passed.\n";
 } finally {
     unlink($file);

@@ -5,6 +5,7 @@ namespace App;
 use Illuminate\Http\Request;
 use PDO;
 use PDOException;
+use PDOStatement;
 use Symfony\Component\HttpFoundation\Response;
 
 final class AccessEvents
@@ -27,6 +28,10 @@ final class AccessEvents
         }
         if ($window !== null && $filters['day'] === '') {
             $filters['day'] = gmdate('Y-m-d');
+        }
+        $export = $request->query->all()['export'] ?? '';
+        if (!in_array($export, ['', 'csv', 'json'], true)) {
+            return response('Formato de exportación inválido.', 400);
         }
 
         $conditions = [];
@@ -76,7 +81,7 @@ final class AccessEvents
             ]);
             $where = $conditions ? ' WHERE '.implode(' AND ', $conditions) : '';
             $sql = 'SELECT occurred_at, site, client_ip, method, path, status, rule_id '
-                .'FROM access_events'.$where.' ORDER BY occurred_at DESC, event_key DESC LIMIT 101';
+                .'FROM access_events'.$where.' ORDER BY occurred_at DESC, event_key DESC';
             if ($window !== null) {
                 $sql = "WITH filtered AS (
                     SELECT site, client_ip, status, rule_id,
@@ -89,10 +94,13 @@ final class AccessEvents
                        SUM(CASE WHEN $blocked THEN 1 ELSE 0 END) AS blocks
                 FROM filtered
                 GROUP BY site, client_ip, window_start
-                ORDER BY window_start DESC, accesses DESC, site, client_ip LIMIT 101";
+                ORDER BY window_start DESC, accesses DESC, site, client_ip";
             }
-            $query = $database->prepare($sql);
+            $query = $database->prepare($sql.($export === '' ? ' LIMIT 101' : ''));
             $query->execute($values);
+            if ($export !== '') {
+                return $this->export($query, $export, $window);
+            }
             $events = $query->fetchAll(PDO::FETCH_ASSOC);
             $services = $this->serviceStatus($database, $filters['site']);
         } catch (PDOException) {
@@ -105,6 +113,49 @@ final class AccessEvents
             'limited' => count($events) > 100,
             'services' => $services,
             'window' => $window,
+        ]);
+    }
+
+    private function export(PDOStatement $query, string $format, ?int $window): Response
+    {
+        $columns = $window === null
+            ? ['occurred_at', 'site', 'client_ip', 'method', 'path', 'status', 'rule_id']
+            : ['site', 'client_ip', 'window_start', 'accesses', 'blocks', 'window_minutes'];
+        $csv = $format === 'csv';
+        return response()->streamDownload(static function () use ($query, $csv, $columns, $window): void {
+            $output = fopen('php://output', 'wb');
+            if ($csv) {
+                fputcsv($output, $columns, escape: '', eol: "\r\n");
+            } else {
+                fwrite($output, '[');
+            }
+            $separator = '';
+            try {
+                while ($row = $query->fetch(PDO::FETCH_ASSOC)) {
+                    if ($window !== null) {
+                        $row['window_start'] = gmdate('Y-m-d\TH:i:s\Z', $row['window_start']);
+                        $row['window_minutes'] = intdiv($window, 60);
+                    }
+                    if ($csv) {
+                        $cells = array_map(static fn ($value) =>
+                            is_string($value) && preg_match('/\A(?:[\t\r\n]|[\h\v]*[=+\-@＝＋－＠])/u', $value)
+                                ? "'".$value
+                                : $value, $row);
+                        fputcsv($output, $cells, escape: '', eol: "\r\n");
+                    } else {
+                        fwrite($output, $separator.json_encode($row, JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR));
+                        $separator = ",\n";
+                    }
+                }
+                if (!$csv) {
+                    fwrite($output, "]\n");
+                }
+            } finally {
+                $query->closeCursor();
+                fclose($output);
+            }
+        }, 'lureproxy-'.($window === null ? 'accesos' : 'grupos').'.'.$format, [
+            'Content-Type' => $csv ? 'text/csv; charset=UTF-8' : 'application/json',
         ]);
     }
 
