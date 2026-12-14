@@ -10,7 +10,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: Test event retention and rule simulation
+      - name: Test event storage and rule simulation
         run: python3 -m unittest discover -s tests -p 'test_*.py'
       - name: Validate and exercise proxy
         run: ./tests/smoke.sh

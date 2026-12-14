@@ -228,13 +228,26 @@ with sqlite3.connect(sys.argv[1]) as db:
     assert len(events) == 1 and checkpoint == events, (events, checkpoint)
 PY
 
+# Restore the event store and verify that collection can resume from the copy.
+python3 events/backup.py "$scratch/collector.sqlite" "$scratch/snapshot.sqlite"
+python3 events/backup.py "$scratch/snapshot.sqlite" "$scratch/restored.sqlite"
+collect=(python3 events/collect.py --database "$scratch/restored.sqlite" --site integration --retention-days 30)
+restored=$("${collect[@]}")
+python3 - "$restored" <<'PY'
+import json
+import sys
+
+result = json.loads(sys.argv[1])
+assert result["imported"] == 0 and result["duplicate"] > 0, result
+PY
+
 # Origin never emits request logs, but prove decoys bypass it by stopping it.
 docker compose stop origin >/dev/null
 curl -ksS --fail "https://localhost:${LUREPROXY_PORT}/.env" | grep -Fq 'The requested resource is unavailable.'
 status=$(curl -ksS -o /dev/null -w '%{http_code}' "https://localhost:${LUREPROXY_PORT}/")
 [[ "$status" == '502' ]]
 "${collect[@]}" >/dev/null
-python3 - "$scratch/collector.sqlite" <<'PY'
+python3 - "$scratch/restored.sqlite" <<'PY'
 import sqlite3
 import sys
 

@@ -65,6 +65,24 @@ Sin `--interval`, el comando hace una sola lectura. El recolector guarda el últ
 
 La retención de SQLite es opcional. Añade `--retention-days 30` al recolector o al importador para conservar 30 días de accesos del sitio indicado. Al iniciar cada lectura, el comando elimina las filas anteriores al corte UTC y omite esos eventos si reaparecen en los logs. La salida JSON incluye `pruned` para las filas eliminadas y `expired` para las entradas omitidas por antigüedad. Mantén la misma opción en cada proceso que escriba accesos para ese sitio. Con el recolector detenido, la limpieza se reanuda en la próxima lectura. SQLite puede reutilizar el espacio liberado dentro de la base.
 
+### Copia y restauración de eventos
+
+Puedes crear una copia consistente mientras el recolector escribe. El destino debe ser un archivo nuevo en un directorio existente.
+
+```bash
+python3 events/backup.py "$event_db" /ruta/privada/eventos-copia.sqlite
+```
+
+El comando copia los eventos, los puntos de lectura y el estado del recolector. Comprueba la integridad de SQLite antes de publicar el archivo, con permisos `0600`. El plazo de retención de los accesos también debe aplicarse a las copias que guardes.
+
+Para restaurar, usa la copia como origen y crea otra base en una ruta nueva:
+
+```bash
+python3 events/backup.py /ruta/privada/eventos-copia.sqlite /ruta/privada/eventos-restaurados.sqlite
+```
+
+Detén el recolector anterior y vuelve a iniciarlo con la ruta restaurada en `--database`, el mismo `--site` y la política de retención que ya usabas. Reinicia el panel con esa ruta en `LUREPROXY_PANEL_DATABASE`. El recolector reanuda la captura desde el punto incluido en la copia y puede recuperar los accesos posteriores que Docker aún conserve.
+
 ## Panel local de accesos
 
 El panel usa Laravel y Blade. Requiere Composer y PHP 8.4.1 o posterior con `pdo_sqlite`. Después de importar eventos, usa la ruta absoluta de la misma base SQLite para abrir los accesos recientes en modo de solo lectura.
