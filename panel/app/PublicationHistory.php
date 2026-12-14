@@ -52,14 +52,15 @@ final class PublicationHistory
             }, array_slice($attempts, 0, 30))));
         }
 
-        $submission = $request->query->all()['solicitud'] ?? null;
-        if (!is_string($submission) || !preg_match('/\A[a-f0-9]{32}\z/', $submission)
-            || $names === false || !is_file($directory.'/requests/'.$submission.'.json')) {
-            $submission = null;
-        }
+        $queue = $names === false ? null : $directory.'/requests';
+        $queue = $queue !== null && is_dir($queue) && !is_link($queue) ? $queue : null;
+        $requestedId = $request->query->all()['solicitud'] ?? null;
+        $submission = $queue !== null && is_string($requestedId) && preg_match('/\A[a-f0-9]{32}\z/', $requestedId)
+            ? $this->readSubmission($queue, $requestedId)
+            : null;
         $site = $request->query->all()['simular_sitio'] ?? null;
-        $simulation = $submission !== null && $site !== null
-            ? $this->simulate($directory, $submission, $site)
+        $simulation = $submission !== null && $submission['rollback_to'] === null && $site !== null
+            ? $this->simulate($directory, $submission['id'], $site)
             : null;
         return response()->view('publication-history', [
             'available' => $names !== false,
@@ -67,9 +68,65 @@ final class PublicationHistory
             'attempts' => $attempts,
             'now' => time(),
             'submission' => $submission,
+            'submissions' => $queue === null ? [] : $this->recentSubmissions($queue),
             'simulation' => $simulation,
             'simulationSite' => is_string($site) ? $site : '',
         ]);
+    }
+
+    private function recentSubmissions(string $queue): array
+    {
+        $files = @scandir($queue, SCANDIR_SORT_NONE);
+        $entries = [];
+        foreach ($files === false ? [] : $files as $file) {
+            if (preg_match('/\A([a-f0-9]{32})\.json\z/', $file, $parts)) {
+                $path = $queue.'/'.$file;
+                $created = is_file($path) && !is_link($path) ? @filemtime($path) : false;
+                if ($created !== false) {
+                    $entries[] = ['id' => $parts[1], 'created' => $created];
+                }
+            }
+        }
+        usort($entries, static fn ($a, $b) => [$b['created'], $b['id']] <=> [$a['created'], $a['id']]);
+        $submissions = [];
+        foreach ($entries as $entry) {
+            $submission = $this->readSubmission($queue, $entry['id']);
+            if ($submission !== null) {
+                unset($submission['rules']);
+                $submissions[] = $submission;
+                if (count($submissions) === 30) {
+                    break;
+                }
+            }
+        }
+        return $submissions;
+    }
+
+    private function readSubmission(string $queue, string $id): ?array
+    {
+        $path = $queue.'/'.$id.'.json';
+        $created = is_file($path) && !is_link($path) ? @filemtime($path) : false;
+        if ($created === false) {
+            return null;
+        }
+        $contents = @file_get_contents($path, length: 300001);
+        $value = is_string($contents) && strlen($contents) <= 300000 ? json_decode($contents, true) : null;
+        $proposal = $value['proposal'] ?? null;
+        if (!is_array($proposal) || !is_int($proposal['base_version'] ?? null)
+            || !is_string($proposal['author'] ?? null) || !is_string($proposal['reason'] ?? null)
+            || !array_key_exists('rollback_to', $value)) {
+            return null;
+        }
+        $rollback = $value['rollback_to'];
+        $rules = $proposal['rules'] ?? null;
+        if ($rollback === null ? !is_array($rules) || !array_is_list($rules) : !is_int($rollback)) {
+            return null;
+        }
+        return [
+            'id' => $id, 'created' => $created, 'base_version' => $proposal['base_version'],
+            'author' => $proposal['author'], 'reason' => $proposal['reason'],
+            'rollback_to' => $rollback, 'rules' => $rules,
+        ];
     }
 
     private function simulate(string $state, string $submission, mixed $site): array

@@ -11,11 +11,30 @@
     <main class="shell">
         <h1>Reglas de bloqueo</h1>
         @if ($submission)
-            <p class="submission" role="status">Solicitud guardada para revisión. Identificador <code>{{ $submission }}</code></p>
+            <p class="submission">Solicitud guardada para revisión. Identificador <code>{{ $submission['id'] }}</code></p>
+            <section class="results" aria-labelledby="submission-title">
+                <h2 class="summary" id="submission-title">Detalle de la solicitud</h2>
+                <p class="empty">
+                    @if ($submission['rollback_to'] === null)
+                        Publicación desde v{{ $submission['base_version'] }}
+                    @else
+                        Reversión desde v{{ $submission['base_version'] }} a v{{ $submission['rollback_to'] }}
+                    @endif
+                    · {{ $submission['author'] }} · {{ $submission['reason'] }}
+                </p>
+                @if ($submission['rollback_to'] === null)
+                    <details>
+                        <summary class="summary">Conjunto de reglas propuesto</summary>
+                        <pre class="empty table-scroll">{{ json_encode($submission['rules'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) }}</pre>
+                    </details>
+                @endif
+            </section>
+        @endif
+        @if ($submission && $submission['rollback_to'] === null)
             <section class="results" aria-labelledby="simulation-title">
                 <h2 class="summary" id="simulation-title">Simular propuesta</h2>
                 <form class="proposal-form" action="/reglas" method="get">
-                    <input type="hidden" name="solicitud" value="{{ $submission }}">
+                    <input type="hidden" name="solicitud" value="{{ $submission['id'] }}">
                     <label>Sitio de los eventos
                         <input name="simular_sitio" value="{{ $simulationSite }}" pattern="[a-zA-Z0-9_\-]{1,64}" maxlength="64" required>
                     </label>
@@ -97,6 +116,34 @@
                 </details>
             @endif
         @endif
+        @if ($available)
+            <section class="results" aria-labelledby="submissions-title">
+                <h2 class="summary" id="submissions-title">Solicitudes guardadas</h2>
+                @if (!$submissions)
+                    <p class="empty">Aún no hay solicitudes guardadas.</p>
+                @else
+                    <div class="table-scroll" tabindex="0" role="region" aria-label="Solicitudes guardadas">
+                        <table>
+                            <thead><tr>
+                                <th scope="col">Hora UTC</th><th scope="col">Operación</th><th scope="col">Versión de partida</th>
+                                <th scope="col">Autor</th><th scope="col">Motivo</th><th scope="col">Solicitud</th>
+                            </tr></thead>
+                            <tbody>
+                                @foreach ($submissions as $entry)
+                                    <tr>
+                                        <td><time datetime="{{ gmdate('c', $entry['created']) }}">{{ gmdate('Y-m-d H:i:s', $entry['created']) }}</time></td>
+                                        <td>{{ $entry['rollback_to'] === null ? 'Publicación' : 'Reversión a v'.$entry['rollback_to'] }}</td>
+                                        <td>v{{ $entry['base_version'] }}</td><td>{{ $entry['author'] }}</td>
+                                        <td class="path">{{ $entry['reason'] }}</td>
+                                        <td><a class="mono" href="/reglas?solicitud={{ $entry['id'] }}">{{ $entry['id'] }}</a></td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </section>
+        @endif
         <section class="results" aria-labelledby="history-title">
             <h2 class="summary" id="history-title">Intentos recientes</h2>
             @if (!$attempts)
@@ -115,7 +162,14 @@
                                     <td>v{{ $attempt['version'] }}</td><td>{{ $attempt['status'] }}</td>
                                     <td>{{ $attempt['proposal']['author'] ?? '—' }}</td><td class="path">{{ $attempt['proposal']['reason'] ?? '—' }}</td>
                                     <td>{{ isset($attempt['proposal']['rollback_to']) ? 'v'.$attempt['proposal']['rollback_to'] : '—' }}</td>
-                                    <td class="mono">{{ $attempt['proposal']['submission_id'] ?? '—' }}</td>
+                                    @php($submissionId = $attempt['proposal']['submission_id'] ?? null)
+                                    <td>
+                                        @if (is_string($submissionId) && preg_match('/\A[a-f0-9]{32}\z/', $submissionId))
+                                            <a class="mono" href="/reglas?solicitud={{ $submissionId }}">{{ $submissionId }}</a>
+                                        @else
+                                            —
+                                        @endif
+                                    </td>
                                 </tr>
                             @endforeach
                         </tbody>

@@ -59,6 +59,8 @@ Para restaurar las reglas de una versión confirmada, usa `--rollback-to N` y en
 
 La pestaña **Reglas** del panel local lee `current`, `pending` y el historial del mismo `LUREPROXY_PUBLISH_STATE`. Para proponer un cambio, envía el conjunto completo de reglas como arreglo JSON. Para pedir una reversión, elige la versión a restaurar. El panel guarda la solicitud en `requests/<id>.json` con el autor autenticado y la versión confirmada que se mostró en el formulario. La solicitud permanece disponible para revisión.
 
+**Solicitudes guardadas** muestra hasta 30 entradas recientes, con su autor, motivo, versión de partida y tipo de operación. Abre el identificador para revisar las reglas propuestas o la versión que pide restaurar la solicitud. Los intentos de publicación que conservan el identificador enlazan al mismo detalle.
+
 Desde el proyecto Compose del publicador, revisa el archivo por su identificador y procesa la solicitud con `--submission`. Este ejemplo corresponde a una propuesta que debe bloquear `/reload-check` y permitir `/`.
 
 ```bash

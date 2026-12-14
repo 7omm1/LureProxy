@@ -138,7 +138,7 @@ try {
     };
     $rules = [['id' => 'preview-rule', 'path' => '/admin-old', 'ip' => '::1',
         'except_ips' => [], 'expires_at' => time() + 3600]];
-    $fields = ['operation' => 'publish', 'base_version' => '2', 'reason' => 'Review a new ruleset',
+    $fields = ['operation' => 'publish', 'base_version' => '2', 'reason' => 'Review <new> ruleset',
         'rules' => json_encode($rules, JSON_THROW_ON_ERROR)];
     expect($submit($fields, 'http://localhost', null)->getStatusCode() === 401, 'Unauthenticated submission was accepted');
     expect($submit($fields, null, $password)->getStatusCode() === 403, 'Submission without an Origin was accepted');
@@ -153,7 +153,17 @@ try {
     expect(preg_match('/solicitud=([a-f0-9]{32})$/', $location, $id) === 1, 'The proposal has no queue identifier');
     $queued = json_decode(file_get_contents($state.'/requests/'.$id[1].'.json'), true);
     expect($queued === ['proposal' => ['base_version' => 2, 'author' => 'lureproxy', 'reason' => $fields['reason'], 'rules' => $rules], 'rollback_to' => null], 'The queued proposal is incorrect');
-    expect(str_contains($request($location, $password)->getContent(), 'Solicitud guardada para revisión'), 'The queued proposal is not acknowledged');
+    $saved = $request($location, $password)->getContent();
+    expect(str_contains($saved, 'Solicitud guardada para revisión') && str_contains($saved, 'preview-rule'),
+        'The queue detail did not show the saved rules');
+    expect(str_contains($saved, 'Review &lt;new&gt; ruleset') && !str_contains($saved, 'Review <new> ruleset'),
+        'The submission reason was not HTML-escaped');
+    file_put_contents($state.'/v3-failed/proposal.json', json_encode(
+        $queued['proposal'] + ['submission_id' => $id[1]], JSON_THROW_ON_ERROR
+    ));
+    $list = $request('/reglas', $password)->getContent();
+    expect(str_contains($list, 'Solicitudes guardadas') && substr_count($list, 'href="/reglas?solicitud='.$id[1].'"') === 2
+        && str_contains($list, 'Review &lt;new&gt; ruleset'), 'The queue and attempt history did not link to the saved proposal');
     $app['config']->set('panel.database', $file);
     $preview = $request($location.'&simular_sitio=local', $password);
     expect($preview->getStatusCode() === 200 && str_contains($preview->getContent(), '1 coincidencias de 2 accesos guardados.'), 'The simulation did not show the site totals');
@@ -168,7 +178,16 @@ try {
     $queued = json_decode(file_get_contents($state.'/requests/'.$id[1].'.json'), true);
     expect($queued === ['proposal' => ['base_version' => 2, 'author' => 'lureproxy', 'reason' => 'Restore base'], 'rollback_to' => 0], 'The queued rollback is incorrect');
     $rollbackPreview = $request($reversal->headers->get('Location').'&simular_sitio=local', $password);
-    expect(str_contains($rollbackPreview->getContent(), 'No se pudo simular la solicitud.'), 'A rollback was simulated as a publication');
+    expect(str_contains($rollbackPreview->getContent(), 'Reversión desde v2 a v0')
+        && !str_contains($rollbackPreview->getContent(), 'Simular propuesta'),
+        'The rollback detail showed publication controls or omitted the target version');
+    $linkedId = str_repeat('a', 32);
+    symlink($state.'/v2-confirmed/proposal.json', $state.'/requests/'.$linkedId.'.json');
+    $brokenId = str_repeat('b', 32);
+    file_put_contents($state.'/requests/'.$brokenId.'.json', 'invalid JSON');
+    $invalidQueue = $request('/reglas?solicitud='.$linkedId, $password)->getContent();
+    expect(!str_contains($invalidQueue, $linkedId) && !str_contains($invalidQueue, $brokenId),
+        'The panel followed a symbolic link or listed malformed queue data');
     expect(readlink($state.'/current') === 'v2-confirmed' && readlink($state.'/pending') === 'v3-pending', 'Queuing mutated publisher state');
 
     $db = new PDO('sqlite:'.$file);
