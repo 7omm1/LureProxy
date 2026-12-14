@@ -24,6 +24,8 @@ El 13 de diciembre de 2026, en Linux x86-64 con un Intel Core i5-13420H, Caddy 2
 
 ## Qué sigue
 
+La primera prueba de compatibilidad de la fase 1 pasó con un origen sintético aislado en Compose. Comprueba que el proxy conserva la cookie de sesión y sus atributos, entrega intacto un archivo binario por multipart, responde `413` si la carga supera 1 MiB y permite un intercambio de mensajes por WebSocket. Se puede repetir con `bash tests/origin-compat.sh`. Queda probar estos flujos con el sitio que se elija para la fase 1.
+
 La [decisión 0002](decisiones/0002-publicacion-bloqueos.md) define la recarga mediante un socket Unix privado. La prueba local aplicó un `403` para una ruta de prueba, conservó la regla al rechazar una configuración inválida y recuperó el `200` al volver a la base. Una segunda regla recuperó el `200` al vencer sin otra recarga, con Caddy evaluando la hora en cada solicitud.
 
 El panel ya recibe propuestas y solicitudes de reversión. El operador revisa cada solicitud guardada y la procesa con la CLI del publicador, que aplica las mismas validaciones y comprobaciones HTTP que para una propuesta directa.
