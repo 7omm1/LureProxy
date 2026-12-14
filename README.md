@@ -45,7 +45,7 @@ docker compose logs --timestamps --no-log-prefix --no-color proxy |
   python3 events/import_logs.py --database "$event_db" --site local
 ```
 
-El importador informa cuántos eventos insertó, cuántos ya estaban en la base y cuántas líneas ignoró o descartó. Guarda la hora UTC de Docker, el sitio, la IP de conexión, el método, la ruta sin consulta, el estado y el identificador de regla cuando existe. La base SQLite se conserva hasta que se elimine por separado de los registros de Docker.
+El importador informa cuántos eventos insertó, cuántos ya estaban en la base y cuántas líneas ignoró o descartó. Guarda la hora UTC de Docker, el sitio, la IP de conexión, el método, la ruta sin consulta, el estado y el identificador de regla cuando existe.
 
 Para recogerlos continuamente en un proceso local, ejecuta el recolector desde el mismo proyecto Compose. Reutiliza la base y el identificador de sitio al reiniciarlo.
 
@@ -54,6 +54,8 @@ python3 events/collect.py --database "$event_db" --site local --interval 15
 ```
 
 Sin `--interval`, el comando hace una sola lectura. El recolector guarda el último punto de lectura exitoso por sitio y vuelve a leer un tramo corto al reanudar. Los registros que Docker haya rotado antes de la captura quedan fuera de la base.
+
+La retención de SQLite es opcional. Añade `--retention-days 30` al recolector o al importador para conservar 30 días de accesos del sitio indicado. Al iniciar cada lectura, el comando elimina las filas anteriores al corte UTC y omite esos eventos si reaparecen en los logs. La salida JSON incluye `pruned` para las filas eliminadas y `expired` para las entradas omitidas por antigüedad. Mantén la misma opción en cada proceso que escriba accesos para ese sitio. Con el recolector detenido, la limpieza se reanuda en la próxima lectura. SQLite puede reutilizar el espacio liberado dentro de la base.
 
 ## Panel local de accesos
 
@@ -80,7 +82,7 @@ El proxy configura un presupuesto de 32 KiB para las cabeceras de solicitud. La 
 
 Caddy configura plazos de lectura de 5 s para las cabeceras y 15 s para el cuerpo. Las solicitudes que pasan al origen tienen un límite de cuerpo de 1 MiB. La prueba comprueba por HTTP/1.1 el cierre de conexiones con lecturas incompletas y la respuesta `413` al enviar un cuerpo de 1 MiB más un byte con `Content-Length`.
 
-No hay limitación de peticiones, retención de registros por tiempo, interfaz de administración ni protección para despliegue público. La captura de la IP puede reflejar el gateway de Docker. No instalar junto a un sitio real sin resolver previamente aislamiento, TLS, políticas de retención y pruebas de seguridad. Ver [modelo de amenazas](docs/threat-model.md).
+No hay limitación de peticiones ni protección para despliegue público. La rotación de Docker se rige por tamaño. La captura de la IP puede reflejar el gateway de Docker. No instalar junto a un sitio real sin resolver previamente aislamiento, TLS, políticas de retención y pruebas de seguridad. Ver [modelo de amenazas](docs/threat-model.md).
 
 ## Documentación
 

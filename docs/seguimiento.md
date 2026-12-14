@@ -13,6 +13,7 @@ La fase 0 corre en local con Docker Compose. Caddy 2.10.2 escucha en `127.0.0.1`
 - **Cabeceras.** Caddy tiene un presupuesto de 32 KiB. La prueba automatizada confirma que una cabecera de 8 KiB llega al origen con HTTP/1.1 y HTTP/2, y que una de 64 KiB recibe `431` con HTTP/1.1. En una comprobación local aparte, Caddy anunció 33 088 bytes con `SETTINGS_MAX_HEADER_LIST_SIZE` y cerró la conexión HTTP/2 con `GOAWAY` y `PROTOCOL_ERROR` al recibir cinco cabeceras de 8 KiB.
 - **Lectura y cuerpo.** La prueba local por HTTP/1.1 confirma el cierre de solicitudes con cabeceras o cuerpo incompletos con los plazos configurados de 5 s y 15 s. Al enviar un `POST` con `Content-Length`, el origen acepta exactamente 1 MiB y el proxy responde `413` al añadir un byte.
 - **Eventos en SQLite.** El importador de Python lee los accesos de Caddy y evita duplicados si se repite una lectura. El recolector puede ejecutarse a intervalos y guarda en SQLite el último punto de lectura exitoso de cada sitio. La prueba usa registros del proxy en Compose y comprueba que una ejecución nueva retome la captura sin duplicar eventos.
+- **Retención en SQLite.** El importador y el recolector aceptan una ventana optativa por sitio en días, con corte por la hora UTC de cada acceso. La prueba unitaria cubre el límite exacto, la repetición de logs y el aislamiento entre sitios. La prueba de integración con Compose comprueba que el recolector elimina un evento vencido y continúa la captura tras reiniciarse.
 - **Panel local.** Laravel y Blade muestran hasta 100 accesos recientes de SQLite y aplican filtros por fecha, sitio, ruta, IP, regla y acción. El panel también muestra el último estado que el recolector observó en Caddy y en el origen, y distingue las capturas correctas de las fallidas o atrasadas. La prueba comprueba la autenticación, el acceso solo desde localhost y el escape de las rutas en HTML.
 
 ## Medición de retención
@@ -25,8 +26,8 @@ El 13 de diciembre de 2026, en Linux x86-64 con un Intel Core i5-13420H, Caddy 2
 
 La [decisión 0002](decisiones/0002-publicacion-bloqueos.md) define la recarga mediante un socket Unix privado. La prueba local aplicó un `403` para una ruta de prueba, conservó la regla al rechazar una configuración inválida y recuperó el `200` al volver a la base. Una segunda regla recuperó el `200` al vencer sin otra recarga, con Caddy evaluando la hora en cada solicitud.
 
-1. Definir y probar la política de retención de los eventos importados a SQLite.
-
 El panel ya recibe propuestas y solicitudes de reversión. El operador revisa cada solicitud guardada y la procesa con la CLI del publicador, que aplica las mismas validaciones y comprobaciones HTTP que para una propuesta directa.
 
-El proyecto empezó con el nombre GhostShield. Ahora uso LureProxy en el repositorio y la configuración. Queda por comprobar la disponibilidad del dominio y la marca antes de publicar.
+El proyecto empezó con el nombre GhostShield. Ahora uso LureProxy en el repositorio y la configuración. El 13 de diciembre de 2026, hora de Perú, la [consulta RDAP de `lureproxy.com` en Verisign](https://rdap.verisign.com/com/v1/domain/lureproxy.com) devolvió HTTP 404 y [Namecheap](https://www.namecheap.com/domains/registration/results/?domain=lureproxy.com) mostró el dominio disponible a USD 12,08 por año.
+
+La búsqueda preliminar de marcas vigentes en Perú, en las clases 9 y 42, arrojó cero coincidencias exactas para «LUREPROXY» y «LURE PROXY». La vista de similitud mostró 118 y 200 resultados respectivamente, entre ellos «LUREC» en la clase 42. Queda por evaluar las coincidencias similares y ampliar la búsqueda según los países donde se vaya a usar la marca. [Busca tu marca de Indecopi](https://pi.indecopi.gob.pe/buscatumarca/)

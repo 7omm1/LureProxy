@@ -192,6 +192,19 @@ PY
 
 collect=(python3 events/collect.py --database "$scratch/collector.sqlite" --site integration)
 "${collect[@]}" >/dev/null
+python3 - "$scratch/collector.sqlite" <<'PY'
+import sqlite3
+import sys
+
+with sqlite3.connect(sys.argv[1]) as db:
+    db.execute("""
+        INSERT INTO access_events (event_key, occurred_at, site, client_ip, method, path, status)
+        VALUES ('expired-integration', '2000-01-01T00:00:00.000000000Z',
+                'integration', '127.0.0.1', 'GET', '/expired', 200)
+    """)
+PY
+collect+=(--retention-days 30)
+retention=$("${collect[@]}")
 curl -kfsS "https://localhost:${LUREPROXY_PORT}/collection-resume-check" >/dev/null
 for attempt in $(seq 1 20); do
   result=$("${collect[@]}")
@@ -199,15 +212,17 @@ for attempt in $(seq 1 20); do
   sleep 1
 done
 replay=$("${collect[@]}")
-python3 - "$scratch/collector.sqlite" "$result" "$replay" <<'PY'
+python3 - "$scratch/collector.sqlite" "$retention" "$result" "$replay" <<'PY'
 import json
 import sqlite3
 import sys
 
-resumed, replayed = map(json.loads, sys.argv[2:])
+retained, resumed, replayed = map(json.loads, sys.argv[2:])
+assert retained["pruned"] == 1, retained
 assert resumed["imported"] == 1, resumed
-assert replayed["imported"] == 0 and replayed["duplicate"] > 0, replayed
+assert replayed["imported"] == 0 and replayed["duplicate"] > 0 and replayed["pruned"] == 0, replayed
 with sqlite3.connect(sys.argv[1]) as db:
+    assert db.execute("SELECT 1 FROM access_events WHERE event_key = 'expired-integration'").fetchone() is None
     events = db.execute("SELECT occurred_at FROM access_events WHERE path = '/collection-resume-check'").fetchall()
     checkpoint = db.execute("SELECT latest FROM collection_checkpoints WHERE site = 'integration'").fetchall()
     assert len(events) == 1 and checkpoint == events, (events, checkpoint)

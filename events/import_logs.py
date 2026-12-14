@@ -1,7 +1,7 @@
 """Import a snapshot from `docker compose logs --timestamps --no-log-prefix` into SQLite."""
 
 import argparse
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 import hashlib
 import ipaddress
 import json
@@ -72,9 +72,33 @@ def access_event(line, site):
     return (key, *fields)
 
 
-def import_snapshot(database, stream, site):
+def add_retention_option(parser):
+    parser.add_argument(
+        "--retention-days", type=int, metavar="DAYS",
+        help="retain access events for DAYS (1–36500) for this site",
+    )
+
+
+def retention_days(parser, args):
+    days = args.retention_days
+    if days is not None and not 1 <= days <= 36500:
+        parser.error("--retention-days must be between 1 and 36500")
+    return days
+
+
+def import_snapshot(database, stream, site, days=None):
     database.executescript(SCHEMA)
     counts = dict(imported=0, duplicate=0, ignored=0, invalid=0)
+    cutoff = None
+    if days is not None:
+        oldest = datetime.now(timezone.utc) - timedelta(days=days)
+        cutoff = oldest.replace(tzinfo=None).isoformat(timespec="microseconds") + "000Z"
+        with database:
+            counts["pruned"] = database.execute(
+                "DELETE FROM access_events WHERE site = ? AND occurred_at < ?",
+                (site, cutoff),
+            ).rowcount
+        counts["expired"] = 0
     latest = None
     for number, line in enumerate(iter(lambda: stream.readline(MAX_LOG_LINE + 1), b""), 1):
         if len(line) > MAX_LOG_LINE:
@@ -92,13 +116,16 @@ def import_snapshot(database, stream, site):
                 else:
                     if latest is None or event[1] > latest:
                         latest = event[1]
-                    insert = database.execute(
-                        "INSERT INTO access_events "
-                        "(event_key, occurred_at, site, client_ip, method, path, status, rule_id) "
-                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?) "
-                        "ON CONFLICT(event_key) DO NOTHING", event,
-                    )
-                    counts["imported" if insert.rowcount else "duplicate"] += 1
+                    if cutoff is not None and event[1] < cutoff:
+                        counts["expired"] += 1
+                    else:
+                        insert = database.execute(
+                            "INSERT INTO access_events "
+                            "(event_key, occurred_at, site, client_ip, method, path, status, rule_id) "
+                            "VALUES (?, ?, ?, ?, ?, ?, ?, ?) "
+                            "ON CONFLICT(event_key) DO NOTHING", event,
+                        )
+                        counts["imported" if insert.rowcount else "duplicate"] += 1
         if number % 500 == 0:
             database.commit()
     database.commit()
@@ -109,13 +136,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--database", required=True)
     parser.add_argument("--site", required=True)
+    add_retention_option(parser)
     args = parser.parse_args()
+    days = retention_days(parser, args)
     if not LABEL.fullmatch(args.site):
         parser.error("--site must contain 1–64 ASCII letters, digits, underscores or hyphens")
     os.umask(0o077)
     try:
         with sqlite3.connect(args.database) as database:
-            counts, _ = import_snapshot(database, sys.stdin.buffer, args.site)
+            counts, _ = import_snapshot(database, sys.stdin.buffer, args.site, days)
     except (OSError, sqlite3.Error) as error:
         sys.exit(f"Import failed: {error}")
     print(json.dumps(counts))

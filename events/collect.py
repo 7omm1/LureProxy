@@ -10,10 +10,10 @@ import subprocess
 import sys
 import time
 
-from import_logs import LABEL, SCHEMA, import_snapshot
+from import_logs import LABEL, SCHEMA, add_retention_option, import_snapshot, retention_days
 
 
-def collect(database, site, compose):
+def collect(database, site, compose, days=None):
     database.execute("""
         CREATE TABLE IF NOT EXISTS collection_checkpoints (
             site TEXT PRIMARY KEY,
@@ -30,7 +30,7 @@ def collect(database, site, compose):
         command.extend(["--since", seconds.isoformat() + "Z"])
     with subprocess.Popen([*command, "proxy"], stdout=subprocess.PIPE) as logs:
         try:
-            counts, latest = import_snapshot(database, logs.stdout, site)
+            counts, latest = import_snapshot(database, logs.stdout, site, days)
             if logs.wait():
                 raise RuntimeError(f"docker compose logs exited with status {logs.returncode}")
         finally:
@@ -92,7 +92,9 @@ def main():
     parser.add_argument("--site", required=True)
     parser.add_argument("--compose-file", action="append", default=[])
     parser.add_argument("--interval", type=int, help="repeat every N seconds (default: collect once)")
+    add_retention_option(parser)
     args = parser.parse_args()
+    days = retention_days(parser, args)
     if not LABEL.fullmatch(args.site):
         parser.error("--site must contain 1–64 ASCII letters, digits, underscores or hyphens")
     if args.interval is not None and args.interval < 1:
@@ -106,7 +108,7 @@ def main():
             try:
                 with closing(sqlite3.connect(args.database)) as database:
                     try:
-                        counts = collect(database, args.site, compose)
+                        counts = collect(database, args.site, compose, days)
                     except (OSError, RuntimeError, sqlite3.Error):
                         database.rollback()
                         try:
