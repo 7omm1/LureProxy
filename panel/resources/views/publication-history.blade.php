@@ -12,6 +12,33 @@
         <h1>Reglas de bloqueo</h1>
         @if ($submission)
             <p class="submission" role="status">Solicitud guardada para revisión. Identificador <code>{{ $submission }}</code></p>
+            <section class="results" aria-labelledby="simulation-title">
+                <h2 class="summary" id="simulation-title">Simular propuesta</h2>
+                <form class="proposal-form" action="/reglas" method="get">
+                    <input type="hidden" name="solicitud" value="{{ $submission }}">
+                    <label>Sitio de los eventos
+                        <input name="simular_sitio" value="{{ $simulationSite }}" pattern="[a-zA-Z0-9_\-]{1,64}" maxlength="64" required>
+                    </label>
+                    <button type="submit">Simular</button>
+                </form>
+                @if (isset($simulation['error']))
+                    <p class="empty" role="alert">{{ $simulation['error'] }}</p>
+                @elseif ($simulation)
+                    <p class="empty" role="status">{{ $simulation['totals']['matched'] }} coincidencias de {{ $simulation['totals']['events'] }} accesos guardados. {{ $simulation['totals']['previously_successful'] }} de las coincidencias tuvieron respuesta HTTP 2xx o 3xx.</p>
+                    @if ($simulation['rules'])
+                        <div class="table-scroll" tabindex="0" role="region" aria-label="Coincidencias por regla">
+                            <table>
+                                <thead><tr><th scope="col">Regla</th><th scope="col">Coincidencias</th><th scope="col">Respuestas 2xx o 3xx</th></tr></thead>
+                                <tbody>
+                                    @foreach ($simulation['rules'] as $id => $counts)
+                                        <tr><td>{{ $id }}</td><td>{{ $counts['matched'] }}</td><td>{{ $counts['previously_successful'] }}</td></tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    @endif
+                @endif
+            </section>
         @endif
         <section class="results" aria-labelledby="confirmed-title">
             <h2 class="summary" id="confirmed-title">Versión confirmada @if ($confirmed) · v{{ $confirmed['version'] }} @endif</h2>

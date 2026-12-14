@@ -121,7 +121,10 @@ try {
         }
         return $kernel->handle(Request::create('http://localhost/reglas/solicitudes', 'POST', $fields, server: $server));
     };
-    $fields = ['operation' => 'publish', 'base_version' => '2', 'reason' => 'Review a new ruleset', 'rules' => '[]'];
+    $rules = [['id' => 'preview-rule', 'path' => '/admin-old', 'ip' => '::1',
+        'except_ips' => [], 'expires_at' => time() + 3600]];
+    $fields = ['operation' => 'publish', 'base_version' => '2', 'reason' => 'Review a new ruleset',
+        'rules' => json_encode($rules, JSON_THROW_ON_ERROR)];
     expect($submit($fields, 'http://localhost', null)->getStatusCode() === 401, 'Unauthenticated submission was accepted');
     expect($submit($fields, null, $password)->getStatusCode() === 403, 'Submission without an Origin was accepted');
     expect($submit($fields, 'https://example.invalid', $password)->getStatusCode() === 403, 'Cross-origin submission was accepted');
@@ -134,14 +137,23 @@ try {
     $location = $new->headers->get('Location');
     expect(preg_match('/solicitud=([a-f0-9]{32})$/', $location, $id) === 1, 'The proposal has no queue identifier');
     $queued = json_decode(file_get_contents($state.'/requests/'.$id[1].'.json'), true);
-    expect($queued === ['proposal' => ['base_version' => 2, 'author' => 'lureproxy', 'reason' => $fields['reason'], 'rules' => []], 'rollback_to' => null], 'The queued proposal is incorrect');
+    expect($queued === ['proposal' => ['base_version' => 2, 'author' => 'lureproxy', 'reason' => $fields['reason'], 'rules' => $rules], 'rollback_to' => null], 'The queued proposal is incorrect');
     expect(str_contains($request($location, $password)->getContent(), 'Solicitud guardada para revisión'), 'The queued proposal is not acknowledged');
+    $app['config']->set('panel.database', $file);
+    $preview = $request($location.'&simular_sitio=local', $password);
+    expect($preview->getStatusCode() === 200 && str_contains($preview->getContent(), '1 coincidencias de 2 accesos guardados.'), 'The simulation did not show the site totals');
+    expect(str_contains($preview->getContent(), '<td>preview-rule</td><td>1</td><td>0</td>'), 'The simulation did not show the rule result');
+    expect($request($location.'&simular_sitio=local')->getStatusCode() === 401, 'Simulation without credentials was accepted');
+    $invalidSite = $request($location.'&simular_sitio%5B%5D=local', $password);
+    expect(str_contains($invalidSite->getContent(), 'El sitio debe tener entre 1 y 64'), 'Simulation accepted an invalid site');
 
     $reversal = $submit(['operation' => 'rollback', 'base_version' => '2', 'reason' => 'Restore base', 'rollback_to' => '0'], 'http://localhost', $password);
     expect($reversal->getStatusCode() === 303, 'The reversal was not queued');
     preg_match('/solicitud=([a-f0-9]{32})$/', $reversal->headers->get('Location'), $id);
     $queued = json_decode(file_get_contents($state.'/requests/'.$id[1].'.json'), true);
     expect($queued === ['proposal' => ['base_version' => 2, 'author' => 'lureproxy', 'reason' => 'Restore base'], 'rollback_to' => 0], 'The queued rollback is incorrect');
+    $rollbackPreview = $request($reversal->headers->get('Location').'&simular_sitio=local', $password);
+    expect(str_contains($rollbackPreview->getContent(), 'No se pudo simular la solicitud.'), 'A rollback was simulated as a publication');
     expect(readlink($state.'/current') === 'v2-confirmed' && readlink($state.'/pending') === 'v3-pending', 'Queuing mutated publisher state');
     echo "Panel tests passed.\n";
 } finally {

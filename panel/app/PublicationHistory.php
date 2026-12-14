@@ -4,6 +4,8 @@ namespace App;
 
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Process\Exception\RuntimeException;
+use Symfony\Component\Process\Process;
 
 final class PublicationHistory
 {
@@ -55,13 +57,45 @@ final class PublicationHistory
             || $names === false || !is_file($directory.'/requests/'.$submission.'.json')) {
             $submission = null;
         }
+        $site = $request->query->all()['simular_sitio'] ?? null;
+        $simulation = $submission !== null && $site !== null
+            ? $this->simulate($directory, $submission, $site)
+            : null;
         return response()->view('publication-history', [
             'available' => $names !== false,
             'confirmed' => $confirmed,
             'attempts' => $attempts,
             'now' => time(),
             'submission' => $submission,
+            'simulation' => $simulation,
+            'simulationSite' => is_string($site) ? $site : '',
         ]);
+    }
+
+    private function simulate(string $state, string $submission, mixed $site): array
+    {
+        if (!is_string($site) || !preg_match('/\A[a-zA-Z0-9_-]{1,64}\z/', $site)) {
+            return ['error' => 'El sitio debe tener entre 1 y 64 letras ASCII, dígitos, guiones o guiones bajos.'];
+        }
+        $database = config('panel.database');
+        if (!is_string($database) || !str_starts_with($database, '/') || !is_file($database)) {
+            return ['error' => 'La base de eventos no está disponible.'];
+        }
+        $process = new Process([
+            'python3', dirname(base_path()).'/proxy/simulate.py',
+            '--database', $database, '--site', $site, '--submission', $submission,
+        ], env: ['LUREPROXY_PUBLISH_STATE' => $state], timeout: 5);
+        try {
+            if ($process->run() === 0) {
+                $report = json_decode($process->getOutput(), true);
+                if (is_array($report)) {
+                    return $report;
+                }
+            }
+        } catch (RuntimeException) {
+            return ['error' => 'No se pudo ejecutar la simulación.'];
+        }
+        return ['error' => 'No se pudo simular la solicitud. Comprueba que sea una propuesta de publicación vigente.'];
     }
 
     private function readAttempt(string $directory, array $entry): ?array

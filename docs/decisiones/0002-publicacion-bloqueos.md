@@ -25,6 +25,8 @@ La simulación valida la propuesta igual que el generador y compara la ruta lite
 
 El comando abre SQLite en modo lectura y funciona con el proxy detenido. El resultado depende de los eventos conservados y de la IP que observó Caddy. La publicación sigue comprobando la versión de partida y el comportamiento en HTTP por separado.
 
+Para una propuesta de publicación guardada en el panel, usa **Simular propuesta** en la página de su identificador e indica el sitio de los eventos. El panel ejecuta el mismo simulador con Python 3 y muestra el total y el desglose por regla. Para revisar esa misma propuesta por CLI, añade `--submission ID` y usa la variable `LUREPROXY_PUBLISH_STATE` del publicador.
+
 ## Reversión y vencimiento
 
 Una reversión publica una nueva versión con las reglas de la versión elegida que sigan vigentes. Al arrancar tras un fallo, el publicador reconcilia los cambios pendientes con la configuración activa antes de aceptar propuestas. El arranque del proxy debe recuperar la última configuración confirmada y excluir reglas ya vencidas. Antes de habilitar bloqueos temporales, hay que comprobar que también vencen si el panel o el publicador se detienen.

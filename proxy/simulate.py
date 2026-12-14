@@ -4,12 +4,14 @@ import argparse
 from contextlib import closing
 import ipaddress
 import json
+import os
 from pathlib import Path
 import sqlite3
 import sys
 import time
 
 from render_candidate import IDENTIFIER, render_candidate
+from publish import load_submission
 
 
 def simulate(database, site, proposal, now):
@@ -43,11 +45,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--database", required=True, type=Path)
     parser.add_argument("--site", required=True)
+    parser.add_argument("--submission", help="simulate a saved proposal instead of reading stdin")
     args = parser.parse_args()
     if not IDENTIFIER.fullmatch(args.site):
         parser.error("--site must contain 1–64 ASCII letters, digits, underscores or hyphens")
     try:
-        proposal = json.load(sys.stdin)
+        if args.submission is None:
+            proposal = json.load(sys.stdin)
+        else:
+            state = Path(os.environ.get("LUREPROXY_PUBLISH_STATE", ""))
+            if not state.is_absolute():
+                raise ValueError("LUREPROXY_PUBLISH_STATE must name an absolute directory")
+            proposal, rollback_to = load_submission(state, args.submission)
+            if rollback_to is not None:
+                raise ValueError("only publication proposals can be simulated")
         uri = args.database.resolve().as_uri() + "?mode=ro"
         with closing(sqlite3.connect(uri, uri=True)) as database:
             result = simulate(database, args.site, proposal, int(time.time()))
