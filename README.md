@@ -1,5 +1,7 @@
 # LureProxy — fase 0
 
+[English](README.en.md)
+
 <img src="assets/lureproxy-logo.jpeg" alt="Logo de LureProxy, un escudo con un anzuelo y trazos de circuito" width="192">
 
 Prototipo local de observación con Caddy, un origen de ejemplo y tres rutas señuelo. El panel opcional permite consultar los accesos guardados en SQLite. No lo expongas a Internet ni lo uses en producción.
