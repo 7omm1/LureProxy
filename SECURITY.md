@@ -1,5 +1,7 @@
 # Política de seguridad
 
+[English](SECURITY.en.md)
+
 LureProxy es un prototipo para pruebas locales y no está preparado para exposición a Internet ni para producción. Sus límites y riesgos conocidos están en el [modelo de amenazas](docs/threat-model.md) y el [análisis de imágenes](docs/analisis-imagenes.md).
 
 ## Reportar una vulnerabilidad

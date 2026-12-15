@@ -1,5 +1,7 @@
 # Decisión 0001: fase 0 local y en observación
 
+[English](0001-fase-cero.en.md)
+
 ## Contexto
 
 La primera etapa debe comprobar que Caddy encamina HTTPS al origen, que los señuelos no lo necesitan y que los registros no incluyen consultas ni cabeceras sensibles.

@@ -1,5 +1,7 @@
 # Contribuir a LureProxy
 
+[English](CONTRIBUTING.en.md)
+
 Gracias por ayudar a mejorar LureProxy. El proyecto es un prototipo local: revisa el [plan](docs/plan.md) y el [modelo de amenazas](docs/threat-model.md) antes de proponer cambios de seguridad o despliegue.
 
 Describe el problema y los pasos para reproducirlo en una incidencia. Para cambios de código, abre una solicitud de cambios con una descripción del comportamiento, las decisiones relevantes y las pruebas ejecutadas. Mantén los cambios enfocados y actualiza la documentación cuando cambie el uso o los límites del proyecto.
