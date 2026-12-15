@@ -51,6 +51,8 @@ Repetí la comparación con `--seconds 30 --rate 200 --workers 12 --sample-resou
 
 Los máximos corresponden a las muestras de `docker stats` durante la carga. Queda comprobar el rendimiento con el sitio de prueba definitivo.
 
+El 14 de diciembre de 2026 repetí la tanda sintética de 6 segundos por configuración con `--rate 200 --workers 12`, después de actualizar las imágenes y la compilación propia de Caddy. En Linux x86-64 con 12 CPU lógicas y Docker Compose 5.8.1, cada configuración completó 1200 solicitudes sin errores. El p95 fue de 2,772 ms para el origen HTTP, 4,187 ms para Caddy básico HTTPS y 4,382 ms para LureProxy HTTPS; el p99 de LureProxy fue 11,355 ms. La diferencia de p95 respecto al origen fue 1,610 ms e incluye las diferencias de protocolo y conexiones. Docker conservó los 1200 accesos. Esta tanda corta no sustituye una prueba con VoluntMatch ni una medición de recursos.
+
 ## Qué sigue
 
 La primera prueba de compatibilidad de la fase 1 pasó con un origen sintético aislado en Compose. Comprueba que el proxy conserva la cookie de sesión y sus atributos, entrega intacto un archivo binario por multipart, responde `413` si la carga supera 1 MiB y permite un intercambio de mensajes por WebSocket. Se puede repetir con `bash tests/origin-compat.sh`.
