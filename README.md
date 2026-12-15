@@ -8,7 +8,7 @@ Prototipo local de observación con Caddy, un origen de ejemplo y tres rutas se�
 
 Se necesita Docker con Compose. Desde este directorio:
 
-Las imágenes del proxy y del origen de ejemplo están fijadas por digest en `compose.yaml`. Para actualizarlas, verifica los nuevos digests oficiales, cambia las referencias y ejecuta las pruebas antes de desplegar. Una etiqueta por sí sola no actualiza una imagen fijada por digest.
+La imagen del proxy y la imagen base del origen de ejemplo están fijadas por digest en `compose.yaml` y `examples/Dockerfile`, respectivamente. Compose construye el origen sin `pip`, que no necesita para ejecutar el ejemplo. Para actualizar las bases, verifica los nuevos digests oficiales, cambia las referencias y ejecuta las pruebas antes de desplegar. Una etiqueta por sí sola no actualiza una imagen fijada por digest.
 
 ```bash
 cp .env.example .env

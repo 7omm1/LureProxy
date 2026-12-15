@@ -31,7 +31,9 @@ services:
       - backend
     restart: unless-stopped
   origin:
-    image: python:3.13-alpine@sha256:b47659d21a60135f52f162f9a9234784dcef99bdbaf6cd57c8486bfd0eddb29d
+    image: lureproxy-origin:local
+    build:
+      context: ./examples
     command: ["python", "-u", "/app/server.py"]
     volumes:
       - ./examples/server.py:/app/server.py:ro
