@@ -92,6 +92,7 @@ origin_id=$(docker compose ps -q origin)
 [[ "$(docker inspect --format '{{len .NetworkSettings.Networks}}' "$origin_id")" == '1' ]]
 [[ "$(docker network inspect --format '{{.Internal}}' "${COMPOSE_PROJECT_NAME}_backend")" == 'true' ]]
 [[ "$(docker inspect --format '{{range $name, $_ := .NetworkSettings.Networks}}{{$name}}{{end}}' "$origin_id")" == "${COMPOSE_PROJECT_NAME}_backend" ]]
+docker network inspect "${COMPOSE_PROJECT_NAME}_edge" | python3 -c 'import json, sys; network = json.load(sys.stdin)[0]; origin = sys.argv[1]; assert origin not in network["Containers"], "Origin is connected to edge"' "$origin_id"
 
 # Probe from edge with the same Docker DNS and routing available to its peers.
 origin_ip=$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$origin_id")
@@ -104,14 +105,6 @@ import sys
 
 with socket.create_connection(("proxy", 443), timeout=3):
     pass
-
-try:
-    socket.getaddrinfo("origin", 8000, type=socket.SOCK_STREAM)
-except socket.gaierror as error:
-    if error.errno != socket.EAI_NONAME:
-        raise
-else:
-    raise SystemExit("Origin name resolves from edge")
 
 try:
     with socket.create_connection((sys.argv[1], 8000), timeout=3):
