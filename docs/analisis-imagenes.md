@@ -1,5 +1,7 @@
 # Análisis de imágenes para v0.1.0
 
+[English](analisis-imagenes.en.md)
+
 La ejecución [49438070429](https://github.com/7omm1/LureProxy/actions/runs/49438070429) pasó las pruebas del proxy y del panel, pero Trivy detectó vulnerabilidades de gravedad alta en las dos imágenes. El resultado es un inventario de componentes afectados; no demuestra por sí solo que cada vía de ataque sea accesible. No se deben omitir los avisos hasta verificar su alcance.
 
 ## Python del origen de ejemplo
