@@ -1,5 +1,7 @@
 # Plan de LureProxy
 
+[English](plan.en.md)
+
 ## Qué quiero resolver
 
 Quiero poder poner LureProxy delante de un sitio pequeño y ver qué tráfico automatizado recibe sin tener que tocar la aplicación. Si alguien visita una ruta que el sitio nunca ha ofrecido, como `/admin-old`, quiero ver cuándo ocurrió, qué dirección observó el proxy y si hubo más solicitudes parecidas. Si más adelante una regla bloquea tráfico, necesito poder entender por qué y revertirla desde el panel.

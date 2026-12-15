@@ -1,0 +1,60 @@
+# LureProxy plan
+
+[Español](plan.md)
+
+## Problem
+
+The aim is to place LureProxy in front of a small site and observe automated traffic without changing the application. A visit to a path the site never offered, such as `/admin-old`, should show when it happened, the address observed by the proxy, and related requests. If a rule later blocks traffic, the operator must understand why and be able to revert it from the panel.
+
+The first installation targets one site on Linux with Docker Compose, locally and with fictional data. Multi-site operation and service to third parties come later.
+
+## Design
+
+Caddy receives HTTPS requests, serves static decoys on selected paths, and forwards other requests to the origin. Before enabling a decoy, verify the path is free and provide a way to disable it. Decoys use fictional content isolated from real accounts, forms, and databases.
+
+Caddy writes JSON access logs; a Python collector stores events in SQLite. A private Laravel and Blade panel reads the database. Caddy must keep serving requests if the panel or collector stops. Panel access requires authentication and a local connection.
+
+The planned event queue must be bounded, as must tracked addresses and disk use, with discarded events counted. Caddy, Laravel and SQLite suffice for the first test site. Redis, Octane, and a Go or Rust decision service remain options if needed.
+
+## Panel
+
+The first panel should show recent activity and service status, with event filters for date, path, address, rule and action. Events should explain what happened and record UTC time, site, observed IP, path without query, method and HTTP status; rules should also include reason and action. A useful user agent may be stored in truncated form.
+
+An IP can belong to an organization, VPN or shared connection. Keep the connection IP separate from an address attributed by a CDN or proxy; accept `Forwarded` or `X-Forwarded-For` only from an explicitly trusted previous hop. A decoy visit warrants review but is not sufficient evidence for a block.
+
+Later, the panel should edit origins, trusted proxies, decoys, exclusions and retention; record who changed what; and expose events and status through an authenticated API or CSV/JSON export. Administrative access will be local or over a private network.
+
+## From observation to blocking
+
+Group requests by IP and time window to inspect patterns, then simulate a rule against known traffic before activation. Limits should support path, address and window settings and exceptions for shared networks. Start IPv6 by address and assess grouping by prefix.
+
+Assess whether the [Caddy rate-limit module](https://github.com/mholt/caddy-ratelimit) fits. The [publication decision](decisiones/0002-publicacion-bloqueos.md) defines validation, application and rollback of versioned rules over a private socket. The proxy should return `429` for exceeded limits and `403` for deny rules. Blocks should be temporary, explainable and manually removable.
+
+## Data and security
+
+Log only what is needed to understand events; exclude cookies, credentials, tokens, queries and bodies by default. Bound sizes, escape panel values and neutralize spreadsheet formulas in CSV. Evaluate a configurable starting retention of 30 days and a deletion process covering backups. Before serving third parties, seek advice on applicable privacy and retention obligations, including Peru's Law 29733 and its regulations where relevant.
+
+The origin, database and processor should have no published ports in Compose. Restrict external origins through a firewall or private network. Keep the panel on localhost initially; before remote access, test TLS, MFA, CSRF protection, authentication limits, permissions and auditing.
+
+Packaging work includes minimum container permissions, read-only filesystems where feasible, digest-pinned images and updates. CI should generate an SBOM and scan dependencies and images. Keep secrets and persistent data outside the repository. See the [threat model](threat-model.en.md). Link saturation and volumetric DDoS mitigation are outside the initial scope.
+
+## Work order
+
+1. **Phase 0 · Local prototype.** Verify HTTPS forwarding, independent decoys, origin isolation and expected logs. See [tracking](seguimiento.md) for current results and gaps.
+2. **Phase 1 · One site.** Prepare a clean Compose installation with three to five configurable decoys, processor, SQLite and private panel. Test sessions, WebSockets and uploads with a test site. Start rules in observation; enable blocks after simulation, application and rollback are verified there.
+3. **Phase 2 · Operations.** Add auditing, rate-limited alerts, export, retention and metrics. Test restore, restart, load and isolation. Document TLS, updates and backups.
+4. **Phase 3 · Multiple sites.** If justified, design accounts, per-site permissions, customer isolation, PostgreSQL and domain provisioning. Before accepting third parties, test cross-account isolation and prepare incident response. Billing depends on whether a managed service is offered.
+
+A test-site installation should cover domain and origin configuration, starting Compose, HTTPS and private panel access, realistic application traffic and observation. A tested route back to the origin is required before changing DNS or enabling blocks.
+
+## Measurements before release
+
+Compare the direct origin, Caddy without rules, and Caddy with decoys and logs. Record hardware, versions, TLS, topology, duration, concurrency, request rate and route mix. Measure p50, p95 and p99 latency, throughput, errors, resource usage and lost events. Local load can be generated with `wrk` or k6. Also test stopping the processor and filling the queue.
+
+Initial goals are less than 20 ms added p95 latency, site availability with panel and processor stopped, and zero blocks against a versioned set of legitimate requests. Secrets in logs, unauthorized administrative access, broken legitimate traffic, or failed rollback must be resolved before v0.1.0.
+
+Release decisions also include licensing, support scope, and availability of the name, domain and brand. Spanish and English READMEs, demonstration, contribution guide and security policy must reflect what was tested for the release.
+
+## Later ideas
+
+Possible later work includes incident-management integrations, shared rules and reputation signals. Evaluate canaries before use because previewers and scanners can trigger them. TLS fingerprints and challenges need privacy, accessibility and false-positive testing. Deliberately slow responses are outside the MVP because of the cost they can impose on the proxy itself.
