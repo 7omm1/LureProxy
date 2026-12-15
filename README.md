@@ -1,10 +1,10 @@
-# LureProxy — fase 0
+<h1><img src="assets/lureproxy-logo.jpeg" alt="" width="52" align="center"> LureProxy</h1>
 
 [English](README.en.md)
 
-<img src="assets/lureproxy-logo.jpeg" alt="Logo de LureProxy, un escudo con un anzuelo y trazos de circuito" width="192">
+LureProxy es un proxy de observación local que ayuda a examinar tráfico automatizado mediante rutas señuelo. Usa Caddy, un recolector de eventos en SQLite y un panel privado para consultar actividad, simular reglas y solicitar su publicación o reversión.
 
-Prototipo local de observación con Caddy, un origen de ejemplo y tres rutas señuelo. El panel opcional permite consultar los accesos guardados en SQLite. No lo expongas a Internet ni lo uses en producción.
+**Estado:** versión en preparación para v0.1.0. La instalación actual está destinada a pruebas locales; aún no está validada para Internet ni para producción. Consulta el [seguimiento](docs/seguimiento.md) para conocer las pruebas realizadas y lo que falta.
 
 ## Requisitos y ejecución
 
