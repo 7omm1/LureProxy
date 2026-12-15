@@ -1,5 +1,7 @@
 services:
   proxy:
+    tmpfs:
+      - /run/lureproxy:mode=0700
     volumes:
       - type: bind
         source: ${LUREPROXY_PUBLISH_STATE:?Set LUREPROXY_PUBLISH_STATE to a dedicated state directory}

@@ -6,6 +6,8 @@ La fase 0 corre en local con Docker Compose. Caddy 2.10.2 escucha en `127.0.0.1`
 
 ## Qué comprobé
 
+- **Permisos del proxy.** El contenedor de Caddy usa un sistema de archivos raíz de solo lectura, descarta las capacidades Linux salvo la necesaria para enlazar puertos privilegiados y desactiva la adquisición de privilegios adicionales. El publicador monta su directorio temporal en memoria. Con esta configuración pasaron las pruebas locales de integración, compatibilidad con el origen y recarga, reversión y recuperación tras reinicio.
+
 - **Proxy y señuelos.** HTTPS llega al origen. Si lo detengo, los señuelos siguen funcionando y las solicitudes al origen reciben `502`. Al levantarlo de nuevo, el proxy recupera el acceso. Un `POST` a un señuelo devuelve `405`. La primera versión de la prueba de integración también pasó en [GitHub Actions el 13 de diciembre de 2026](https://github.com/7omm1/LureProxy/actions/runs/49069809208).
 - **TLS local.** La prueba de integración verifica la cadena y el nombre `localhost` con el certificado público de la CA interna de Caddy. La prueba del publicador usa el mismo certificado raíz antes y después de recrear el proxy, conservando el volumen `caddy_data`.
 - **Aislamiento.** El origen queda en la red interna `backend`, sin puerto publicado. Desde un contenedor conectado solo a `edge` pude llegar al proxy. El nombre del origen quedó fuera del DNS de esa red y su IPv4 interna tampoco aceptó la conexión desde allí.
