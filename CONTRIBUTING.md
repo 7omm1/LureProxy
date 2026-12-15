@@ -4,7 +4,7 @@ Gracias por ayudar a mejorar LureProxy. El proyecto es un prototipo local: revis
 
 Describe el problema y los pasos para reproducirlo en una incidencia. Para cambios de código, abre una solicitud de cambios con una descripción del comportamiento, las decisiones relevantes y las pruebas ejecutadas. Mantén los cambios enfocados y actualiza la documentación cuando cambie el uso o los límites del proyecto.
 
-No incluyas credenciales, datos personales ni registros reales en incidencias, pruebas o ejemplos. Si detectas una vulnerabilidad, evita publicar detalles explotables antes de coordinar su corrección con la persona responsable del repositorio mediante un canal privado disponible en GitHub.
+No incluyas credenciales, datos personales ni registros reales en incidencias, pruebas o ejemplos. Si detectas una vulnerabilidad, sigue la [política de seguridad](SECURITY.md) y evita publicar detalles explotables antes de coordinar su corrección.
 
 ## Comprobaciones
 
