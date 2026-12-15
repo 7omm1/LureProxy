@@ -146,3 +146,7 @@ No hay limitación de peticiones ni protección para despliegue público. La rot
 ## Documentación
 
 Consulta el [índice](docs/indice.md), el [plan](docs/plan.md) y el [seguimiento](docs/seguimiento.md).
+
+## Licencia
+
+El código de LureProxy se distribuye bajo la [licencia Apache 2.0](LICENSE).
