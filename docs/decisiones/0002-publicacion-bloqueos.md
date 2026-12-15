@@ -1,5 +1,7 @@
 # Decisión 0002. Publicación y reversión de bloqueos
 
+[English](0002-publicacion-bloqueos.en.md)
+
 Cada cambio de reglas se publicará como una configuración completa de Caddy. Un publicador local será el único proceso que pueda recargarla. Usará un socket Unix en un directorio privado, accesible solo a Caddy y al publicador. El panel enviará propuestas de reglas con campos definidos y quedará fuera del directorio del socket. La interfaz de administración de Caddy seguirá desactivada en el Compose de fase 0. [API de Caddy](https://caddyserver.com/docs/api)
 
 ## Aplicación
