@@ -51,7 +51,7 @@ jobs:
           SCAN_IMAGE: ${{ matrix.image }}
         run: docker compose config --images | grep -Fx -- "$SCAN_IMAGE"
       - name: Generate image SBOM
-        uses: anchore/sbom-action@f6c3d0fe42c3cf876e3462574e4c9416b5e0f07a # v0.9.0
+        uses: anchore/sbom-action@cbc38865ddc58538a945a03d89c790e960422bf2 # v0.24.4
         with:
           image: ${{ matrix.image }}
           artifact-name: sbom-${{ matrix.name }}.spdx.json
