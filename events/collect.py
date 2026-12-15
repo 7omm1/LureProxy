@@ -14,6 +14,11 @@ from import_logs import LABEL, SCHEMA, add_retention_option, import_snapshot, re
 
 
 def collect(database, site, compose, days=None):
+    # Some Compose versions can reuse an existing project even when an explicit
+    # configuration file has disappeared. Treat that as a failed capture.
+    for index, value in enumerate(compose):
+        if value == "-f" and not os.path.isfile(compose[index + 1]):
+            raise RuntimeError(f"Compose file is unavailable: {compose[index + 1]}")
     database.execute("""
         CREATE TABLE IF NOT EXISTS collection_checkpoints (
             site TEXT PRIMARY KEY,
