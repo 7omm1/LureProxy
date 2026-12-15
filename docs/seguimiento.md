@@ -51,7 +51,9 @@ Los máximos corresponden a las muestras de `docker stats` durante la carga. Que
 
 ## Qué sigue
 
-La primera prueba de compatibilidad de la fase 1 pasó con un origen sintético aislado en Compose. Comprueba que el proxy conserva la cookie de sesión y sus atributos, entrega intacto un archivo binario por multipart, responde `413` si la carga supera 1 MiB y permite un intercambio de mensajes por WebSocket. Se puede repetir con `bash tests/origin-compat.sh`. Queda probar estos flujos con el sitio que se elija para la fase 1.
+La primera prueba de compatibilidad de la fase 1 pasó con un origen sintético aislado en Compose. Comprueba que el proxy conserva la cookie de sesión y sus atributos, entrega intacto un archivo binario por multipart, responde `413` si la carga supera 1 MiB y permite un intercambio de mensajes por WebSocket. Se puede repetir con `bash tests/origin-compat.sh`.
+
+El sitio elegido para la fase 1 es [VoluntMatch](https://vmatch-demo.up.railway.app/). En una copia local de `voluntmatch-public` (`e594671`), levanté PHP y Caddy 2.10.2 en loopback con una base SQLite recién migrada y una CA local. A través del proxy respondieron `200` la portada, el login, contacto, privacidad, oportunidades y el directorio de ONG. El formulario de contacto aceptó el token CSRF y los datos de prueba, redirigió y mostró la confirmación. La cookie de sesión conservó `Secure`, `HttpOnly` y `SameSite=Lax`. El proxy devolvió `413` para un multipart de más de 1 MiB y sirvió los tres señuelos. Quedan por medir el rendimiento y probar los flujos de carga de archivos y WebSocket que se identifiquen en VoluntMatch.
 
 La misma prueba comprueba que se pueden configurar tres rutas de señuelo propias y que las rutas retiradas vuelven al origen. La lista inicial se mantiene en `proxy/decoy-routes.caddy` y cada instalación puede indicar otro archivo mediante `LUREPROXY_DECOY_ROUTES`.
 
