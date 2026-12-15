@@ -41,14 +41,15 @@ jobs:
       matrix:
         include:
           - name: caddy
-            image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+            image: lureproxy-caddy:local
+            service: proxy
           - name: python
             image: lureproxy-origin:local
+            service: origin
     steps:
       - uses: actions/checkout@v4
-      - name: Build example origin image
-        if: matrix.name == 'python'
-        run: docker compose build origin
+      - name: Build image
+        run: docker compose build ${{ matrix.service }}
       - name: Verify scanned image matches Compose
         env:
           SCAN_IMAGE: ${{ matrix.image }}
