@@ -28,7 +28,7 @@ Later, the panel should edit origins, trusted proxies, decoys, exclusions and re
 
 Group requests by IP and time window to inspect patterns, then simulate a rule against known traffic before activation. Limits should support path, address and window settings and exceptions for shared networks. Start IPv6 by address and assess grouping by prefix.
 
-Assess whether the [Caddy rate-limit module](https://github.com/mholt/caddy-ratelimit) fits. The [publication decision](decisiones/0002-publicacion-bloqueos.md) defines validation, application and rollback of versioned rules over a private socket. The proxy should return `429` for exceeded limits and `403` for deny rules. Blocks should be temporary, explainable and manually removable.
+Assess whether the [Caddy rate-limit module](https://github.com/mholt/caddy-ratelimit) fits. The [publication decision](decisiones/0002-publicacion-bloqueos.en.md) defines validation, application and rollback of versioned rules over a private socket. The proxy should return `429` for exceeded limits and `403` for deny rules. Blocks should be temporary, explainable and manually removable.
 
 ## Data and security
 
@@ -40,7 +40,7 @@ Packaging work includes minimum container permissions, read-only filesystems whe
 
 ## Work order
 
-1. **Phase 0 · Local prototype.** Verify HTTPS forwarding, independent decoys, origin isolation and expected logs. See [tracking](seguimiento.md) for current results and gaps.
+1. **Phase 0 · Local prototype.** Verify HTTPS forwarding, independent decoys, origin isolation and expected logs. See [tracking](seguimiento.en.md) for current results and gaps.
 2. **Phase 1 · One site.** Prepare a clean Compose installation with three to five configurable decoys, processor, SQLite and private panel. Test sessions, WebSockets and uploads with a test site. Start rules in observation; enable blocks after simulation, application and rollback are verified there.
 3. **Phase 2 · Operations.** Add auditing, rate-limited alerts, export, retention and metrics. Test restore, restart, load and isolation. Document TLS, updates and backups.
 4. **Phase 3 · Multiple sites.** If justified, design accounts, per-site permissions, customer isolation, PostgreSQL and domain provisioning. Before accepting third parties, test cross-account isolation and prepare incident response. Billing depends on whether a managed service is offered.

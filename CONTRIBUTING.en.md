@@ -2,7 +2,7 @@
 
 [Español](CONTRIBUTING.md)
 
-Thank you for helping improve LureProxy. It is a local prototype: read the [project plan](docs/plan.md) and [threat model](docs/threat-model.en.md) before proposing deployment or security changes.
+Thank you for helping improve LureProxy. It is a local prototype: read the [project plan](docs/plan.en.md) and [threat model](docs/threat-model.en.md) before proposing deployment or security changes.
 
 Describe problems and reproduction steps in an issue. For code changes, open a pull request explaining the behavior, relevant decisions, and tests performed. Keep changes focused and update documentation when usage or limitations change.
 

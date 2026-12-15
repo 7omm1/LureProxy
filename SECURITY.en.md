@@ -2,7 +2,7 @@
 
 [Español](SECURITY.md)
 
-LureProxy is a local testing prototype and is not ready for Internet exposure or production. See its [threat model](docs/threat-model.en.md) and [image analysis](docs/analisis-imagenes.md) for known risks and limitations.
+LureProxy is a local testing prototype and is not ready for Internet exposure or production. See its [threat model](docs/threat-model.en.md) and [image analysis](docs/analisis-imagenes.en.md) for known risks and limitations.
 
 ## Reporting a vulnerability
 

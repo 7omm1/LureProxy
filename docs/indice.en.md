@@ -1,0 +1,11 @@
+# LureProxy documentation
+
+[Español](indice.md)
+
+- [README](../README.en.md) — start the prototype and run tests.
+- [Project plan](plan.en.md) — goals, design and later work.
+- [Progress](seguimiento.en.md) — current behavior, verification and gaps.
+- [Threat model](threat-model.en.md) — risks considered since phase 0.
+- [Decision 0001](decisiones/0001-fase-cero.en.md) — initial prototype scope.
+- [Decision 0002](decisiones/0002-publicacion-bloqueos.en.md) — publishing and rolling back blocks.
+- [Image security analysis](analisis-imagenes.en.md) — findings, mitigations and remaining dependency maintenance.
