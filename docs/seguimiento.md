@@ -4,7 +4,7 @@
 
 ## Dónde está el proyecto
 
-La fase 0 corre en local con Docker Compose. Caddy 2.10.2 escucha en `127.0.0.1`, reenvía tráfico a un origen de ejemplo y responde a tres señuelos: `/admin-old`, `/backup.zip` y `/.env`. El panel local permite consultar los accesos y el publicador de bloqueos se ensaya por separado.
+El prototipo corre en local con Docker Compose y se prepara para v0.1.0. La compilación propia de Caddy 2.11.9 escucha en `127.0.0.1`, reenvía tráfico a un origen de ejemplo y responde a tres señuelos: `/admin-old`, `/backup.zip` y `/.env`. El panel local permite consultar los accesos y el publicador de bloqueos se ensaya por separado. Las versiones indicadas en cada medición corresponden al momento en que se ejecutó.
 
 ## Qué comprobé
 
