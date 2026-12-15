@@ -1,5 +1,7 @@
 # Seguimiento de LureProxy
 
+[English](seguimiento.en.md)
+
 ## Dónde está el proyecto
 
 La fase 0 corre en local con Docker Compose. Caddy 2.10.2 escucha en `127.0.0.1`, reenvía tráfico a un origen de ejemplo y responde a tres señuelos: `/admin-old`, `/backup.zip` y `/.env`. El panel local permite consultar los accesos y el publicador de bloqueos se ensaya por separado.
