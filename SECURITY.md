@@ -1,15 +1,15 @@
-# Política de seguridad
+# Security policy
 
-[English](SECURITY.en.md)
+[Español](SECURITY.es.md)
 
-LureProxy es un prototipo para pruebas locales y no está preparado para exposición a Internet ni para producción. Sus límites y riesgos conocidos están en el [modelo de amenazas](docs/threat-model.md) y el [análisis de imágenes](docs/analisis-imagenes.md).
+LureProxy is a local testing prototype and is not ready for Internet exposure or production. See its [threat model](docs/threat-model.en.md) and [image analysis](docs/analisis-imagenes.en.md) for known risks and limitations.
 
-## Reportar una vulnerabilidad
+## Reporting a vulnerability
 
-No publiques vulnerabilidades explotables, credenciales ni datos personales en una incidencia pública. Contacta en privado a la persona responsable del repositorio y proporciona una descripción, la versión o commit afectado, pasos para reproducir el problema y su posible impacto. Usa datos ficticios y evita acceder a sistemas o información de terceros sin autorización.
+Do not publish exploitable vulnerabilities, credentials, or personal data in a public issue. Contact the repository maintainer privately with a description, the affected version or commit, reproduction steps, and potential impact. Use fictional data and do not access third-party systems or information without authorization.
 
-El repositorio es privado y no se ha confirmado que el canal de reportes privados de GitHub esté habilitado. Antes de hacerlo público, su responsable debe establecer y documentar un canal privado de contacto. Una vez público, puede habilitar **Private vulnerability reporting** en la configuración de seguridad y añadir aquí el enlace al formulario. Hasta entonces, no existe un canal público de reporte anunciado por este proyecto.
+The repository is private and the status of GitHub private vulnerability reporting has not been confirmed. Before making it public, its owner must establish and document a private contact channel. Once public, the owner can enable **Private vulnerability reporting** in the security settings and add the reporting link here. Until then, no public reporting channel is advertised by this project.
 
-## Alcance de soporte
+## Support scope
 
-El proyecto está en desarrollo y no ofrece acuerdos de nivel de servicio ni plazos garantizados de respuesta o corrección. Los problemas se evaluarán según su impacto y reproducibilidad. Las imágenes y dependencias se analizan en CI; una ejecución limpia no sustituye una revisión de seguridad ni garantiza que no existan vulnerabilidades.
+The project is under development and offers no service-level agreements or guaranteed response or fix times. Issues will be evaluated according to impact and reproducibility. CI scans images and dependencies; a clean run does not replace a security review or guarantee the absence of vulnerabilities.

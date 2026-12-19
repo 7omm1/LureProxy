@@ -1,16 +1,16 @@
-# Contribuir a LureProxy
+# Contributing to LureProxy
 
-[English](CONTRIBUTING.en.md)
+[Español](CONTRIBUTING.es.md)
 
-Gracias por ayudar a mejorar LureProxy. El proyecto es un prototipo local: revisa el [plan](docs/plan.md) y el [modelo de amenazas](docs/threat-model.md) antes de proponer cambios de seguridad o despliegue.
+Thank you for helping improve LureProxy. It is a local prototype: read the [project plan](docs/plan.en.md) and [threat model](docs/threat-model.en.md) before proposing deployment or security changes.
 
-Describe el problema y los pasos para reproducirlo en una incidencia. Para cambios de código, abre una solicitud de cambios con una descripción del comportamiento, las decisiones relevantes y las pruebas ejecutadas. Mantén los cambios enfocados y actualiza la documentación cuando cambie el uso o los límites del proyecto.
+Describe problems and reproduction steps in an issue. For code changes, open a pull request explaining the behavior, relevant decisions, and tests performed. Keep changes focused and update documentation when usage or limitations change.
 
-No incluyas credenciales, datos personales ni registros reales en incidencias, pruebas o ejemplos. Si detectas una vulnerabilidad, sigue la [política de seguridad](SECURITY.md) y evita publicar detalles explotables antes de coordinar su corrección.
+Do not include credentials, personal data, or real logs in issues, tests, or examples. Follow the [security policy](SECURITY.md) for vulnerabilities and avoid publishing exploitable details before coordinating a fix.
 
-## Comprobaciones
+## Checks
 
-Necesitas Docker Compose, Python 3 y curl para las pruebas del proxy. Para el panel también necesitas PHP 8.4.1 o posterior con `pdo_sqlite` y Composer. Desde la raíz del repositorio:
+Proxy tests require Docker Compose, Python 3, and curl. The panel also requires PHP 8.4.1 or later with `pdo_sqlite` and Composer. From the repository root:
 
 ```bash
 python3 -m unittest discover -s tests -p 'test_*.py'
@@ -22,6 +22,6 @@ composer install --working-dir=panel
 php tests/panel.php
 ```
 
-Las pruebas de integración crean proyectos Compose temporales y necesitan acceso al motor Docker. GitHub Actions también audita las dependencias PHP y analiza las imágenes. Consulta el [README](README.md) para instalar y ejecutar el prototipo.
+Integration tests create temporary Compose projects and require Docker engine access. GitHub Actions also audits PHP dependencies and scans images. See the [README](README.md) for setup.
 
-Las contribuciones aceptadas se distribuyen bajo la [licencia Apache 2.0](LICENSE).
+Accepted contributions are distributed under the [Apache License 2.0](LICENSE).

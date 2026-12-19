@@ -1,33 +1,42 @@
 <h1><img src="assets/lureproxy-logo.jpeg" alt="" width="52" align="center"> LureProxy</h1>
 
-[English](README.en.md)
+[Español](README.es.md)
 
-LureProxy es un proxy de observación local que ayuda a examinar tráfico automatizado mediante rutas señuelo. Usa Caddy, un recolector de eventos en SQLite y un panel privado para consultar actividad, simular reglas y solicitar su publicación o reversión.
+LureProxy is a local traffic-observation prototype using Caddy, a sample origin, decoy routes, a Python event collector, SQLite, and an optional Laravel panel. It is not ready for Internet exposure or production use.
 
-**Estado:** versión en preparación para v0.1.0. La instalación actual está destinada a pruebas locales; aún no está validada para Internet ni para producción. Consulta el [seguimiento](docs/seguimiento.md) para conocer las pruebas realizadas y lo que falta.
+## Run locally
 
-## Requisitos y ejecución
-
-Se necesita Docker con Compose. Desde este directorio:
-
-Las imágenes base del proxy y del origen de ejemplo están fijadas por digest en `proxy/Dockerfile` y `examples/Dockerfile`. Ambas incluyen actualizaciones de seguridad de Alpine fijadas por versión; el origen se construye sin `pip`, que no necesita para ejecutar el ejemplo. Para actualizar las bases o paquetes, verifica las versiones oficiales, cambia las referencias y ejecuta las pruebas antes de desplegar. Los paquetes fijados deben seguir disponibles en el repositorio de Alpine para reconstruir la imagen.
+Install Docker and Docker Compose, then run:
 
 ```bash
 cp .env.example .env
 docker compose up -d
 ```
 
-### Verificar HTTPS local
+The proxy listens on `127.0.0.1:8443` and serves `/admin-old`, `/backup.zip`, and `/.env` as decoys. Other paths reach the sample origin, which does not publish a port. Caddy uses a local certificate authority; follow the HTTPS instructions below before using clients. Stop the instance with `docker compose down`.
 
-Caddy emite el certificado de `localhost` con su CA interna. Copia el certificado público de esa CA y pásalo a curl para verificar tanto la cadena de confianza como el nombre del servidor. La confianza queda limitada a esos comandos.
+The images are built from digest-pinned base images and include version-pinned Alpine security updates. Those package versions must remain available in the Alpine repositories for the images to build. The Caddy build includes pinned dependency updates; one PKI dependency currently uses a pinned commit before an official stable release. See the [image security investigation](docs/analisis-imagenes.en.md) for the trade-offs and upgrade work.
+
+## Events and panel
+
+The collector reads Docker logs into SQLite and can run periodically. Logs contain the connection IP, method and path without the query string; they exclude request headers, cookies and bodies. A path may itself contain sensitive information, and the observed IP may be a proxy or Docker gateway. Docker log rotation is size-based, so events can be lost before collection. Retention in SQLite is optional.
+
+The optional local panel requires PHP 8.4.1 or later with `pdo_sqlite` and Composer. It provides authenticated local access, filters, exports and rule publication requests. Blocking changes are reviewed and processed through the local publisher; see the [publication decision](docs/decisiones/0002-publicacion-bloqueos.en.md).
+
+## Tests and limitations
+
+Run the Python unit tests and the local integration tests as described in [CONTRIBUTING.md](CONTRIBUTING.md). CI also audits PHP dependencies, generates image inventories and scans images for vulnerabilities.
+
+LureProxy does not yet provide production-grade rate limiting or public deployment protection. It is not a volumetric DDoS mitigation service. Do not place it in front of a real site until isolation, TLS, retention and security testing are addressed. See the [threat model](docs/threat-model.en.md) and [project plan](docs/plan.en.md).
+
+## Local HTTPS and decoy configuration
+
+Caddy issues the localhost certificate from its internal CA. Copy the public root certificate to verify the chain and hostname with curl; this limits trust to these commands:
 
 ```bash
 ca_dir=$(mktemp -d)
-for intento in {1..20}; do
-  if docker compose exec -T proxy cat /data/caddy/pki/authorities/local/root.crt \
-    > "$ca_dir/caddy-root.crt" 2>/dev/null; then
-    break
-  fi
+for attempt in {1..20}; do
+  if docker compose exec -T proxy cat /data/caddy/pki/authorities/local/root.crt > "$ca_dir/caddy-root.crt" 2>/dev/null; then break; fi
   sleep 1
 done
 curl --fail --cacert "$ca_dir/caddy-root.crt" https://localhost:8443/
@@ -35,120 +44,86 @@ curl --fail --cacert "$ca_dir/caddy-root.crt" https://localhost:8443/admin-old
 docker compose logs proxy
 ```
 
-El volumen `caddy_data` conserva la CA al reiniciar o recrear el contenedor. Si eliminas los volúmenes con `docker compose down -v`, Caddy generará otra CA al volver a arrancar y tendrás que volver a copiar su certificado público.
+The `caddy_data` volume preserves the CA through restarts and recreation. `docker compose down -v` removes it; copy the newly generated root after restarting.
 
-El proxy solo escucha en `127.0.0.1`. La app de ejemplo no publica puertos. Las rutas señuelo son `/admin-old`, `/backup.zip` y `/.env`.
-
-Para usar otras rutas en una instalación local, copia `proxy/decoy-routes.caddy` a un archivo propio y cambia la lista de rutas literales de `@decoy path`. Comprueba primero que las rutas nuevas estén libres en el origen. Quita una ruta de la lista para devolverla al origen.
+To customize decoys, copy `proxy/decoy-routes.caddy` and change the literal paths in `@decoy path`. First verify that the origin does not use them; removing a path returns it to the origin.
 
 ```bash
 LUREPROXY_DECOY_ROUTES=./mis-senuelos.caddy docker compose up -d --force-recreate proxy
 ```
 
-Guarda `LUREPROXY_DECOY_ROUTES` en el `.env` local si quieres reutilizar esa configuración. Si usas el publicador y ya existe una versión confirmada, el proxy arranca con esa versión. La lista nueva entra en vigor al confirmar la siguiente publicación usando el mismo archivo de rutas.
+Store the variable in `.env` to reuse it. If the publisher already has a confirmed version, the proxy starts with it; the new list takes effect when the next publication using that routes file is confirmed.
 
-Los logs JSON incluyen IP de conexión, método y ruta sin consulta; no incluyen encabezados, cookies ni cuerpos. La ruta podría contener secretos si se incluyen en ella: no usar datos reales. La IP es la del último salto, no necesariamente la del visitante original. El servicio no confía en cabeceras reenviadas ni identifica al atacante. Docker rota los registros del proxy con un umbral de 10 MB y conserva hasta tres archivos; esto limita su crecimiento, pero no garantiza una retención por tiempo ni limita otros usos de disco.
-
-Ejecutar pruebas y limpiar sus contenedores y volúmenes aislados:
+## Integration tests and measurements
 
 ```bash
 ./tests/smoke.sh
 ./tests/log-rotation.sh
 ```
 
-La segunda prueba usa un umbral de rotación reducido y envía tres tandas de 200 solicitudes locales con hasta ocho conexiones concurrentes. Después de cada tanda comprueba el número y el tamaño de los archivos y verifica que el registro más reciente siga disponible y el de la tanda anterior haya salido de la rotación. Ambas requieren Python 3 y curl además de Docker Compose.
+Both require Python 3 and curl as well as Docker Compose. The rotation test uses a reduced threshold and three batches of 200 local requests with up to eight concurrent connections, checking file counts and sizes and that recent records remain while older markers rotate out. Use `./tests/log-rotation.sh --default-limit` for 12,600 requests with long synthetic paths at the normal 10 MB threshold. Both variants capture initially, stop the collector for the batches and resume it, reporting served, recovered and rotated-out accesses.
 
-Para repetir la prueba con el umbral habitual de 10 MB, ejecuta `./tests/log-rotation.sh --default-limit`. Esta variante envía 12 600 solicitudes de carga con rutas sintéticas largas y muestra el espacio ocupado por los archivos tras cada tanda.
+`python3 tests/measure-log-retention.py` uses an isolated local project, five minutes of synthetic traffic, and measures the interval from oldest to newest retained access. It reports actual rate, errors, file sizes and initial-marker retention; adjust `--seconds`, `--rate`, and `--workers`.
 
-En ambas variantes, la prueba hace una captura inicial, deja el recolector detenido durante las tres tandas y luego lo reanuda. El resumen distingue cuántos accesos se atendieron, cuántos pudo recuperar SQLite y cuántos salieron de la rotación de Docker antes de la relectura.
+`python3 tests/measure-proxy-performance.py` compares direct HTTP origin, basic Caddy HTTPS and LureProxy HTTPS with the same synthetic mix. It reports p50/p95/p99 of successful requests, rate, errors and accesses retained in the final batch. Adjust `--seconds`, `--rate`, `--workers` and `--port`. The test alone publishes an origin loopback port. Add `--sample-resources` and a longer batch such as `--seconds 30` for sampled average/maximum CPU and maximum observed memory, sample counts and sampling errors.
 
-Para medir cuánto historial conserva Docker con rutas cortas, ejecuta `python3 tests/measure-log-retention.py`. La prueba usa un proyecto Compose aislado en localhost, genera tráfico sintético durante cinco minutos y mide el intervalo entre el acceso más antiguo y el más reciente que siguen disponibles. El resultado incluye la tasa real, los errores, el tamaño de los archivos y si Docker conservó el marcador inicial. Puedes ajustar la carga con `--seconds`, `--rate` y `--workers`.
+## Event collection, retention and backup
 
-Para comparar el rendimiento local, ejecuta `python3 tests/measure-proxy-performance.py`. El ensayo usa la misma mezcla sintética para el origen por HTTP, Caddy básico por HTTPS y LureProxy con señuelos y registros. Reporta p50, p95 y p99 de las solicitudes exitosas, tasa real y errores, y cuenta los accesos que permanecen en los logs de la última tanda. Usa `--seconds`, `--rate`, `--workers` y `--port` para repetirlo con otros parámetros. El origen publica un puerto de loopback solo en el proyecto temporal de la prueba.
-
-Añade `--sample-resources` para registrar la CPU media y máxima de las muestras y la mayor memoria observada por contenedor. Para dar tiempo a Docker a recoger varias muestras, usa una tanda como `--seconds 30`. El informe incluye el número de muestras y los errores del muestreo.
-
-Para detener la instancia manual: `docker compose down`. Para eliminar también sus certificados de prueba: `docker compose down -v`.
-
-## Importación local de eventos
-
-Con el proxy en ejecución, usa Python 3 para importar los accesos que Docker conserva a una base SQLite. Reutiliza la misma base y el mismo identificador de sitio al repetir la importación.
+With the proxy running, import Docker's retained accesses using the same database and site identifier for repeated reads:
 
 ```bash
 event_db=$(mktemp -d)/events.sqlite
 docker compose logs --timestamps --no-log-prefix --no-color proxy |
   python3 events/import_logs.py --database "$event_db" --site local
-```
-
-El importador informa cuántos eventos insertó, cuántos ya estaban en la base y cuántas líneas ignoró o descartó. Guarda la hora UTC de Docker, el sitio, la IP de conexión, el método, la ruta sin consulta, el estado y el identificador de regla cuando existe.
-
-Para recogerlos continuamente en un proceso local, ejecuta el recolector desde el mismo proyecto Compose. Reutiliza la base y el identificador de sitio al reiniciarlo.
-
-```bash
 python3 events/collect.py --database "$event_db" --site local --interval 15
 ```
 
-Sin `--interval`, el comando hace una sola lectura. El recolector guarda el último punto de lectura exitoso por sitio y vuelve a leer un tramo corto al reanudar. Los registros que Docker haya rotado antes de la captura quedan fuera de la base.
+The importer reports inserted, duplicate, ignored and discarded lines and records Docker UTC time, site, connection IP, method, path without query, status and rule ID when present. Without `--interval`, the collector reads once; otherwise it saves a successful checkpoint per site and rereads a short overlap on restart. Logs rotated out before capture are lost.
 
-La retención de SQLite es opcional. Añade `--retention-days 30` al recolector o al importador para conservar 30 días de accesos del sitio indicado. Al iniciar cada lectura, el comando elimina las filas anteriores al corte UTC y omite esos eventos si reaparecen en los logs. La salida JSON incluye `pruned` para las filas eliminadas y `expired` para las entradas omitidas por antigüedad. Mantén la misma opción en cada proceso que escriba accesos para ese sitio. Con el recolector detenido, la limpieza se reanuda en la próxima lectura. SQLite puede reutilizar el espacio liberado dentro de la base.
+Optional `--retention-days 30` on either command retains 30 days for the site: each read deletes older rows and skips expired events that reappear. JSON reports `pruned` and `expired`. Use the same policy in every writer for that site; when stopped, cleanup resumes on the next read. SQLite may reuse freed database space.
 
-### Copia y restauración de eventos
-
-Puedes crear una copia consistente mientras el recolector escribe. El destino debe ser un archivo nuevo en un directorio existente.
+Make a consistent backup while collection runs, to a new file in an existing directory; restore it to another new path:
 
 ```bash
-python3 events/backup.py "$event_db" /ruta/privada/eventos-copia.sqlite
+python3 events/backup.py "$event_db" /private/path/events-backup.sqlite
+python3 events/backup.py /private/path/events-backup.sqlite /private/path/events-restored.sqlite
 ```
 
-El comando copia los eventos, los puntos de lectura y el estado del recolector. Comprueba la integridad de SQLite antes de publicar el archivo, con permisos `0600`. El plazo de retención de los accesos también debe aplicarse a las copias que guardes.
+The command copies events, checkpoints and collector state, checks SQLite integrity and publishes with `0600` permissions. Apply retention to backups too. Stop the old collector and restart with the restored `--database`, same `--site` and retention policy; restart the panel with that path in `LUREPROXY_PANEL_DATABASE`. Collection resumes from the backup checkpoint and may recover later logs Docker still holds.
 
-Para restaurar, usa la copia como origen y crea otra base en una ruta nueva:
+## Start the local panel
 
-```bash
-python3 events/backup.py /ruta/privada/eventos-copia.sqlite /ruta/privada/eventos-restaurados.sqlite
-```
-
-Detén el recolector anterior y vuelve a iniciarlo con la ruta restaurada en `--database`, el mismo `--site` y la política de retención que ya usabas. Reinicia el panel con esa ruta en `LUREPROXY_PANEL_DATABASE`. El recolector reanuda la captura desde el punto incluido en la copia y puede recuperar los accesos posteriores que Docker aún conserve.
-
-## Panel local de accesos
-
-El panel usa Laravel y Blade. Requiere Composer y PHP 8.4.1 o posterior con `pdo_sqlite`. Después de importar eventos, usa la ruta absoluta de la misma base SQLite para abrir los accesos recientes en modo de solo lectura.
+After importing events, use the absolute path of that SQLite database. The panel uses Laravel and Blade and requires Composer and PHP 8.4.1 or later with `pdo_sqlite`:
 
 ```bash
 composer install --working-dir=panel
 export LUREPROXY_PANEL_DATABASE="$event_db"
-read -r -s -p 'Contraseña local del panel (24 caracteres como mínimo): ' LUREPROXY_PANEL_PASSWORD
+read -r -s -p 'Local panel password (at least 24 characters): ' LUREPROXY_PANEL_PASSWORD
 printf '\n'
 export LUREPROXY_PANEL_PASSWORD
 php -S 127.0.0.1:8090 -t panel/public
 ```
 
-Abre `http://127.0.0.1:8090` e inicia sesión como `lureproxy` con la contraseña elegida. Puedes filtrar los accesos por día UTC, sitio, ruta, IP de conexión, regla y acción. El panel muestra hasta 100 coincidencias recientes.
+Open `http://127.0.0.1:8090` and sign in as `lureproxy`. Filter up to 100 recent accesses by UTC day, site, path, connection IP, rule and action. The panel groups accesses and blocks by site, connection IP and UTC window start in 5, 15 or 60 minute windows, applying the same filters and showing up to 100 groups. A blank date uses the current UTC day.
 
-Para revisar patrones, elige una ventana de 5, 15 o 60 minutos. El panel aplica los mismos filtros y muestra hasta 100 grupos recientes por sitio, IP de conexión e inicio de ventana UTC, con el total de accesos y bloqueos de cada grupo. Si dejas la fecha en blanco, la agrupación usa el día UTC actual.
+**Descargar CSV** and **Descargar JSON** export all matching accesses or groups, including rows beyond the visible 100. CSV prefixes cells that might be interpreted as formulas with an apostrophe; use JSON for original text values.
 
-**Descargar CSV** y **Descargar JSON** exportan los accesos o grupos que coinciden con los filtros ya aplicados, incluidos los resultados fuera de las 100 filas visibles. El CSV añade un apóstrofo a las celdas de texto que una hoja de cálculo podría interpretar como fórmulas. Usa JSON si necesitas los valores de texto originales.
+With the collector running, the panel shows the latest Caddy and origin observations in Compose and capture status. UTC timestamps indicate sampling time; periodic capture is marked overdue after two intervals plus five seconds. HTTP availability is checked separately. It shows imported, duplicate, ignored and invalid counts from the last successful site capture and, with retention, deleted and expired counts. A later failure updates collector status but retains the last successful counts.
 
-Si ejecutas el recolector, el panel muestra la última observación de Caddy y del origen en Docker Compose, junto con el estado de la captura. La hora UTC indica cuándo se tomó la muestra. Para una captura periódica, el panel marca que faltan lecturas después de dos intervalos más cinco segundos. La disponibilidad por HTTP se comprueba por separado.
+Add `--alert-cooldown 300` to a periodic collector for local JSON alerts to standard error (`type: collection_alert`) when capture fails, a service stops or Docker cannot report its state. Warnings are limited to one per site per 300 seconds across restarts with the same database; recovery is reported when capture and both services recover after an open warning.
 
-El panel muestra los importados, duplicados y las líneas ignoradas o inválidas de la última captura correcta por sitio. Si usas retención, también muestra los eventos eliminados de SQLite y las entradas omitidas por antigüedad. Un fallo posterior conserva los recuentos de la última captura correcta y actualiza el estado del recolector.
+The **Reglas** tab shows the confirmed version, rule validity and 30 recent publication attempts. Start the panel with the publisher's `LUREPROXY_PUBLISH_STATE` to inspect history and submit proposals or rollback requests. The returned identifier lets an operator review and process the request via CLI. [Decision 0002](docs/decisiones/0002-publicacion-bloqueos.en.md) explains the procedure.
 
-Para recibir alertas locales, añade `--alert-cooldown 300` al recolector periódico. Si falla la captura, se detiene Caddy o el origen, o Docker no puede informar su estado, el recolector escribe un aviso JSON en la salida de errores con `type: collection_alert`. Limita los avisos de advertencia a uno por sitio cada 300 segundos, incluso si el recolector se reinicia con la misma base. Cuando una captura y ambos servicios vuelven a estar correctos, emite un aviso de recuperación si había una advertencia abierta.
+## Detailed limits
 
-La pestaña **Reglas** muestra la versión confirmada, la vigencia de sus reglas y los 30 intentos de publicación más recientes. Inicia el panel con la misma variable `LUREPROXY_PUBLISH_STATE` del publicador local para consultar el historial y enviar propuestas o solicitudes de reversión. El panel devuelve un identificador para que un operador revise y procese la solicitud desde la línea de comandos. La [decisión 0002](docs/decisiones/0002-publicacion-bloqueos.md) incluye el procedimiento.
+The proxy sets a 32 KiB request-header budget. Integration tests check that an 8 KiB header reaches the origin over HTTP/1.1 and HTTP/2 and a 64 KiB header receives HTTP 431 over HTTP/1.1; the test requires curl with HTTP/2 support.
 
-## Límites
+Caddy uses 5 s header and 15 s body read timeouts. Requests forwarded to the origin have a 1 MiB body limit. HTTP/1.1 tests check closure of incomplete reads and `413` for a body one byte over 1 MiB with `Content-Length`. Docker's rotation is size-based and the observed IP can be the Docker gateway.
 
-El proxy configura un presupuesto de 32 KiB para las cabeceras de solicitud. La prueba de integración comprueba que una cabecera de 8 KiB pasa al origen por HTTP/1.1 y HTTP/2, y que una de 64 KiB recibe HTTP 431 por HTTP/1.1. Para ejecutarla, curl debe incluir soporte HTTP/2.
+## Documentation
 
-Caddy configura plazos de lectura de 5 s para las cabeceras y 15 s para el cuerpo. Las solicitudes que pasan al origen tienen un límite de cuerpo de 1 MiB. La prueba comprueba por HTTP/1.1 el cierre de conexiones con lecturas incompletas y la respuesta `413` al enviar un cuerpo de 1 MiB más un byte con `Content-Length`.
+See the [index](docs/indice.en.md), [project plan](docs/plan.en.md), [progress](docs/seguimiento.en.md), [threat model](docs/threat-model.en.md), and [image security analysis](docs/analisis-imagenes.en.md).
 
-No hay limitación de peticiones ni protección para despliegue público. La rotación de Docker se rige por tamaño. La captura de la IP puede reflejar el gateway de Docker. No instalar junto a un sitio real sin resolver previamente aislamiento, TLS, políticas de retención y pruebas de seguridad. Ver [modelo de amenazas](docs/threat-model.md).
+## License
 
-## Documentación
-
-Consulta el [índice](docs/indice.md), el [plan](docs/plan.md) y el [seguimiento](docs/seguimiento.md).
-
-## Licencia
-
-El código de LureProxy se distribuye bajo la [licencia Apache 2.0](LICENSE).
+LureProxy is licensed under the [Apache License 2.0](LICENSE).

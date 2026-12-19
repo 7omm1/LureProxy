@@ -2,7 +2,7 @@
 
 [Español](indice.md)
 
-- [README](../README.en.md) — start the prototype and run tests.
+- [README](../README.md) — start the prototype and run tests.
 - [Project plan](plan.en.md) — goals, design and later work.
 - [Progress](seguimiento.en.md) — current behavior, verification and gaps.
 - [Threat model](threat-model.en.md) — risks considered since phase 0.

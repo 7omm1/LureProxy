@@ -9,7 +9,7 @@ Este documento es un borrador para preparar el primer release. La versión propu
 - [ ] Revisar los cambios finales y confirmar el commit que llevará la etiqueta `v0.1.0`.
 - [ ] Ejecutar el flujo de CI sobre ese commit y comprobar que pasan las pruebas, la auditoría de Composer y los análisis de ambas imágenes. Conservar o enlazar los SBOM generados por esa ejecución.
 - [ ] Repetir la instalación y las instrucciones principales del README desde una copia limpia, incluidos los requisitos del panel.
-- [ ] Establecer y documentar un canal privado de contacto antes de hacer público el repositorio. Una vez público, habilitar los reportes privados de GitHub y actualizar [SECURITY.md](../SECURITY.md) y [SECURITY.en.md](../SECURITY.en.md) con el enlace confirmado.
+- [ ] Establecer y documentar un canal privado de contacto antes de hacer público el repositorio. Una vez público, habilitar los reportes privados de GitHub y actualizar [SECURITY.es.md](../SECURITY.es.md) y [SECURITY.md](../SECURITY.md) con el enlace confirmado.
 - [ ] Revisar el [análisis de imágenes](analisis-imagenes.md), en particular el mantenimiento de la compilación propia de Caddy y el commit no estable de `smallstep/certificates`.
 - [ ] Revisar estas notas y sus limitaciones contra el commit definitivo; crear la etiqueta y el release solo después de completar las comprobaciones.
 
@@ -38,4 +38,4 @@ LureProxy v0.1.0 es un prototipo local para observar accesos mediante un proxy H
 
 El proxy escucha en localhost; el panel se ejecuta por separado. No hay limitación de peticiones ni protección para despliegue público. La IP registrada es la de la conexión observada y puede corresponder a un proxy intermedio. La rotación de logs puede causar pérdida de eventos si el recolector no alcanza a leerlos; la retención de SQLite es opcional. No se deben usar datos reales ni instalarlo junto a un sitio real sin resolver los riesgos documentados.
 
-Consulta el [README](../README.md) para los requisitos y la ejecución, el [modelo de amenazas](threat-model.md) para los límites de seguridad y la [política de seguridad](../SECURITY.md) para el alcance del soporte.
+Consulta el [README](../README.es.md) para los requisitos y la ejecución, el [modelo de amenazas](threat-model.md) para los límites de seguridad y la [política de seguridad](../SECURITY.es.md) para el alcance del soporte.

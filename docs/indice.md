@@ -2,7 +2,7 @@
 
 [English](indice.en.md)
 
-- [README](../README.md) — cómo levantar el prototipo y ejecutar las pruebas.
+- [README](../README.es.md) — cómo levantar el prototipo y ejecutar las pruebas.
 - [Plan del proyecto](plan.md) — qué quiero resolver, cómo lo voy a construir y qué dejo para después.
 - [Seguimiento](seguimiento.md) — qué funciona hoy, qué he podido comprobar y qué falta.
 - [Modelo de amenazas](threat-model.md) — riesgos que estoy teniendo en cuenta desde la fase 0.
