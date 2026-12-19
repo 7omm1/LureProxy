@@ -123,7 +123,7 @@ export LUREPROXY_PANEL_PASSWORD
 php -S 127.0.0.1:8090 -t panel/public
 ```
 
-Abre `http://127.0.0.1:8090` e inicia sesión como `lureproxy` con la contraseña elegida. Puedes filtrar los accesos por día UTC, sitio, ruta, IP de conexión, regla y acción. El panel muestra hasta 100 coincidencias recientes.
+Abre `http://127.0.0.1:8090` e inicia sesión como `lureproxy` con la contraseña elegida. El panel se abre en inglés; usa los enlaces de idioma para elegir español o inglés. Una cookie del navegador recuerda la selección durante un año. Puedes filtrar los accesos por día UTC, sitio, ruta, IP de conexión, regla y acción. El panel muestra hasta 100 coincidencias recientes.
 
 Para revisar patrones, elige una ventana de 5, 15 o 60 minutos. El panel aplica los mismos filtros y muestra hasta 100 grupos recientes por sitio, IP de conexión e inicio de ventana UTC, con el total de accesos y bloqueos de cada grupo. Si dejas la fecha en blanco, la agrupación usa el día UTC actual.
 

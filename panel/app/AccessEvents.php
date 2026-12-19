@@ -18,20 +18,20 @@ final class AccessEvents
         foreach (['day', 'site', 'path', 'ip', 'rule', 'action', 'window'] as $field) {
             $value = $request->query->all()[$field] ?? '';
             if (!is_string($value) || strlen($value) > 512) {
-                return response('Filtro inválido.', 400);
+                return response(__('Filtro inválido.'), 400);
             }
             $filters[$field] = $value;
         }
         $window = self::WINDOWS[$filters['window']] ?? null;
         if ($filters['window'] !== '' && $window === null) {
-            return response('Ventana inválida.', 400);
+            return response(__('Ventana inválida.'), 400);
         }
         if ($window !== null && $filters['day'] === '') {
             $filters['day'] = gmdate('Y-m-d');
         }
         $export = $request->query->all()['export'] ?? '';
         if (!in_array($export, ['', 'csv', 'json'], true)) {
-            return response('Formato de exportación inválido.', 400);
+            return response(__('Formato de exportación inválido.'), 400);
         }
 
         $conditions = [];
@@ -46,7 +46,7 @@ final class AccessEvents
         if ($filters['day'] !== '') {
             if (!preg_match('/\A(\d{4})-(\d{2})-(\d{2})\z/', $filters['day'], $date)
                 || !checkdate((int) $date[2], (int) $date[3], (int) $date[1])) {
-                return response('Fecha inválida.', 400);
+                return response(__('Fecha inválida.'), 400);
             }
             $conditions[] = 'occurred_at BETWEEN ? AND ?';
             $values[] = $filters['day'].'T00:00:00.000000000Z';
@@ -67,12 +67,12 @@ final class AccessEvents
             case '':
                 break;
             default:
-                return response('Acción inválida.', 400);
+                return response(__('Acción inválida.'), 400);
         }
 
         $path = config('panel.database');
         if (!is_string($path) || !str_starts_with($path, '/') || !is_file($path)) {
-            return response('La base de eventos aún no está disponible.', 503);
+            return response(__('La base de eventos aún no está disponible.'), 503);
         }
         try {
             $database = new PDO('sqlite:'.$path, options: [
@@ -104,10 +104,10 @@ final class AccessEvents
             $events = $query->fetchAll(PDO::FETCH_ASSOC);
             $services = $this->serviceStatus($database, $filters['site']);
         } catch (PDOException) {
-            return response('La base de eventos aún no está disponible.', 503);
+            return response(__('La base de eventos aún no está disponible.'), 503);
         }
 
-        return response()->view('access-events', [
+        return response()->view(app()->getLocale() === 'es' ? 'access-events' : 'access-events-en', [
             'filters' => $filters,
             'events' => array_slice($events, 0, 100),
             'limited' => count($events) > 100,
@@ -180,10 +180,10 @@ final class AccessEvents
             $interval = $sample['interval_seconds'];
             $stale = $interval !== null && $now - $sample['observed_at'] > 2 * $interval + 5;
             $sample['collector'] = match (true) {
-                $stale => 'Sin lecturas recientes',
-                !$sample['collection_ok'] => 'Falló la última captura',
-                $interval === null => 'Última captura manual correcta',
-                default => 'Captura periódica al día',
+                $stale => __('Sin lecturas recientes'),
+                !$sample['collection_ok'] => __('Falló la última captura'),
+                $interval === null => __('Última captura manual correcta'),
+                default => __('Captura periódica al día'),
             };
             $sample['collector_warning'] = $stale || !$sample['collection_ok'];
         }

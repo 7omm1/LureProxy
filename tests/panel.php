@@ -28,13 +28,28 @@ try {
     putenv('LUREPROXY_PANEL_PASSWORD='.$password);
     $app = require __DIR__.'/../panel/bootstrap/app.php';
     $kernel = $app->make(Kernel::class);
-    $request = static function (string $url, ?string $credential = null, string $address = '127.0.0.1') use ($kernel) {
+    $request = static function (string $url, ?string $credential = null, string $address = '127.0.0.1', ?string $language = 'es') use ($kernel) {
         $server = ['REMOTE_ADDR' => $address];
         if ($credential !== null) {
             $server['HTTP_AUTHORIZATION'] = 'Basic '.base64_encode('lureproxy:'.$credential);
         }
-        return $kernel->handle(Request::create($url, 'GET', server: $server));
+        return $kernel->handle(Request::create($url, 'GET', cookies: $language === null ? [] : ['lureproxy_language' => $language], server: $server));
     };
+
+    $english = $request('/', $password, language: null);
+    expect(str_contains($english->getContent(), '<html lang="en">') && str_contains($english->getContent(), 'Recent access'), 'English must be the default');
+    $spanish = $request('/?lang=es', $password, language: null);
+    expect(str_contains($spanish->getContent(), '<html lang="es">') && str_contains($spanish->getContent(), 'Accesos recientes'), 'Spanish selection did not render');
+    $cookies = $spanish->headers->getCookies();
+    expect(count($cookies) === 1 && $cookies[0]->getName() === 'lureproxy_language' && $cookies[0]->getValue() === 'es', 'Language preference was not saved');
+    expect($cookies[0]->isHttpOnly() && $cookies[0]->getSameSite() === 'strict', 'Language cookie protections are missing');
+    expect(str_contains($request('/reglas', $password, language: 'es')->getContent(), 'Reglas de bloqueo'), 'Spanish preference did not persist on the rules page');
+    expect(str_contains($request('/reglas', $password, language: 'en')->getContent(), 'Blocking rules'), 'English rules page did not render');
+    $switchBack = $request('/reglas?lang=en', $password, language: 'es');
+    expect(str_contains($switchBack->getContent(), 'Blocking rules') && $switchBack->headers->getCookies()[0]->getValue() === 'en', 'Switching back to English failed');
+    expect(str_contains($request('/?lang=xx', $password, language: null)->getContent(), '<html lang="en">'), 'Invalid language did not fall back to English');
+    expect(str_contains($request('/?lang%5B%5D=es', $password, language: null)->getContent(), '<html lang="en">'), 'Array language did not fall back to English');
+    expect(str_contains($request('/?day=2026-02-31', $password, language: null)->getContent(), 'Invalid date.'), 'English validation message did not render');
 
     expect($request('/')->getStatusCode() === 401, 'Missing credentials were accepted');
     expect($request('/', 'incorrect')->getStatusCode() === 401, 'Invalid credentials were accepted');

@@ -62,7 +62,7 @@ final class PublicationHistory
         $simulation = $submission !== null && $submission['rollback_to'] === null && $site !== null
             ? $this->simulate($directory, $submission['id'], $site)
             : null;
-        return response()->view('publication-history', [
+        return response()->view(app()->getLocale() === 'es' ? 'publication-history' : 'publication-history-en', [
             'available' => $names !== false,
             'confirmed' => $confirmed,
             'attempts' => $attempts,
@@ -132,11 +132,11 @@ final class PublicationHistory
     private function simulate(string $state, string $submission, mixed $site): array
     {
         if (!is_string($site) || !preg_match('/\A[a-zA-Z0-9_-]{1,64}\z/', $site)) {
-            return ['error' => 'El sitio debe tener entre 1 y 64 letras ASCII, dígitos, guiones o guiones bajos.'];
+            return ['error' => __('El sitio debe tener entre 1 y 64 letras ASCII, dígitos, guiones o guiones bajos.')];
         }
         $database = config('panel.database');
         if (!is_string($database) || !str_starts_with($database, '/') || !is_file($database)) {
-            return ['error' => 'La base de eventos no está disponible.'];
+            return ['error' => __('La base de eventos no está disponible.')];
         }
         $process = new Process([
             'python3', dirname(base_path()).'/proxy/simulate.py',
@@ -150,9 +150,9 @@ final class PublicationHistory
                 }
             }
         } catch (RuntimeException) {
-            return ['error' => 'No se pudo ejecutar la simulación.'];
+            return ['error' => __('No se pudo ejecutar la simulación.')];
         }
-        return ['error' => 'No se pudo simular la solicitud. Comprueba que sea una propuesta de publicación vigente.'];
+        return ['error' => __('No se pudo simular la solicitud. Comprueba que sea una propuesta de publicación vigente.')];
     }
 
     private function readAttempt(string $directory, array $entry): ?array
@@ -173,12 +173,12 @@ final class PublicationHistory
         $resultFile = $snapshot.'/result';
         $result = is_file($resultFile) && !is_link($resultFile) ? trim((string) @file_get_contents($resultFile)) : '';
         $status = match (true) {
-            $entry['current'] => 'Confirmada actual',
-            $entry['pending'] => 'Pendiente',
-            $result === 'confirmed' => 'Confirmada',
-            $result === 'rolled back' => 'Revertida',
-            str_starts_with($result, 'recovered at version ') => 'Interrumpida y recuperada',
-            default => 'Sin confirmación',
+            $entry['current'] => __('Confirmada actual'),
+            $entry['pending'] => __('Pendiente'),
+            $result === 'confirmed' => __('Confirmada'),
+            $result === 'rolled back' => __('Revertida'),
+            str_starts_with($result, 'recovered at version ') => __('Interrumpida y recuperada'),
+            default => __('Sin confirmación'),
         };
         return $entry + ['proposal' => $proposal, 'status' => $status];
     }

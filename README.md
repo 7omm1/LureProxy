@@ -21,7 +21,7 @@ The images are built from digest-pinned base images and include version-pinned A
 
 The collector reads Docker logs into SQLite and can run periodically. Logs contain the connection IP, method and path without the query string; they exclude request headers, cookies and bodies. A path may itself contain sensitive information, and the observed IP may be a proxy or Docker gateway. Docker log rotation is size-based, so events can be lost before collection. Retention in SQLite is optional.
 
-The optional local panel requires PHP 8.4.1 or later with `pdo_sqlite` and Composer. It provides authenticated local access, filters, exports and rule publication requests. Blocking changes are reviewed and processed through the local publisher; see the [publication decision](docs/decisiones/0002-publicacion-bloqueos.en.md).
+The optional local panel requires PHP 8.4.1 or later with `pdo_sqlite` and Composer. It provides authenticated local access, filters, exports and rule publication requests. The panel opens in English; use the language links to select Spanish or English. A browser cookie remembers the selection for one year. Blocking changes are reviewed and processed through the local publisher; see the [publication decision](docs/decisiones/0002-publicacion-bloqueos.en.md).
 
 ## Tests and limitations
 
@@ -112,7 +112,7 @@ With the collector running, the panel shows the latest Caddy and origin observat
 
 Add `--alert-cooldown 300` to a periodic collector for local JSON alerts to standard error (`type: collection_alert`) when capture fails, a service stops or Docker cannot report its state. Warnings are limited to one per site per 300 seconds across restarts with the same database; recovery is reported when capture and both services recover after an open warning.
 
-The **Reglas** tab shows the confirmed version, rule validity and 30 recent publication attempts. Start the panel with the publisher's `LUREPROXY_PUBLISH_STATE` to inspect history and submit proposals or rollback requests. The returned identifier lets an operator review and process the request via CLI. [Decision 0002](docs/decisiones/0002-publicacion-bloqueos.en.md) explains the procedure.
+The **Rules** tab shows the confirmed version, rule validity and 30 recent publication attempts. Start the panel with the publisher's `LUREPROXY_PUBLISH_STATE` to inspect history and submit proposals or rollback requests. The returned identifier lets an operator review and process the request via CLI. [Decision 0002](docs/decisiones/0002-publicacion-bloqueos.en.md) explains the procedure.
 
 ## Detailed limits
 
