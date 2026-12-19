@@ -9,13 +9,17 @@ Este documento es un borrador para preparar el primer release. La versión propu
 - [ ] Revisar los cambios finales y confirmar el commit que llevará la etiqueta `v0.1.0`.
 - [ ] Ejecutar el flujo de CI sobre ese commit y comprobar que pasan las pruebas, la auditoría de Composer y los análisis de ambas imágenes. Conservar o enlazar los SBOM generados por esa ejecución.
 - [ ] Repetir la instalación y las instrucciones principales del README desde una copia limpia, incluidos los requisitos del panel.
-- [ ] Habilitar los reportes privados de vulnerabilidades antes de hacer público el repositorio y actualizar [SECURITY.md](../SECURITY.md) y [SECURITY.en.md](../SECURITY.en.md) con el canal confirmado.
+- [ ] Establecer y documentar un canal privado de contacto antes de hacer público el repositorio. Una vez público, habilitar los reportes privados de GitHub y actualizar [SECURITY.md](../SECURITY.md) y [SECURITY.en.md](../SECURITY.en.md) con el enlace confirmado.
 - [ ] Revisar el [análisis de imágenes](analisis-imagenes.md), en particular el mantenimiento de la compilación propia de Caddy y el commit no estable de `smallstep/certificates`.
 - [ ] Revisar estas notas y sus limitaciones contra el commit definitivo; crear la etiqueta y el release solo después de completar las comprobaciones.
 
 La [ejecución de CI del commit `7edd13a`](https://github.com/7omm1/LureProxy/actions/runs/49446204394) pasó, pero no verifica los cambios posteriores a ese commit. El [seguimiento](seguimiento.md) recoge las pruebas y sus límites.
 
-La [ejecución del commit `94811ac`](https://github.com/7omm1/LureProxy/actions/runs/50503717182) falló por una revisión de BusyBox que ya no estaba disponible, avisos en dependencias del panel y vulnerabilidades en paquetes de la imagen del origen. Hay actualizaciones en preparación; se necesita una nueva ejecución de CI para comprobarlas.
+La [ejecución del commit `94811ac`](https://github.com/7omm1/LureProxy/actions/runs/50503717182) falló por una revisión de BusyBox que ya no estaba disponible, avisos en dependencias del panel y vulnerabilidades en paquetes de la imagen del origen. El commit posterior actualizó esas dependencias.
+
+La [ejecución de CI del commit `1be758c`](https://github.com/7omm1/LureProxy/actions/runs/50505134255) pasó las pruebas, la auditoría del panel y los análisis de ambas imágenes; incluye los dos SBOM como artefactos. El 19 de diciembre de 2026, desde un archivo limpio de ese commit, se instalaron las dependencias del panel y pasaron sus pruebas, las pruebas unitarias de Python y la integración básica. La instalación limpia completa de un commit posterior sigue pendiente.
+
+El mismo día se confirmó que el repositorio era privado; la API de reportes privados devolvió 404 y no confirmó su estado. La [documentación de GitHub](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/configure-vulnerability-reporting/configure-for-a-repository) describe la habilitación de esta función para repositorios públicos.
 
 El 19 de diciembre de 2026 pasaron en el árbol de trabajo las pruebas unitarias de Python, del panel, de integración básica, de compatibilidad con el origen, de rotación de logs y de recarga con reversión, vencimiento y recuperación. El panel se probó habilitando `pdo_sqlite` para el proceso de PHP. También se comprobaron los destinos de los enlaces locales de los README y de la documentación. Estas comprobaciones no sustituyen la ejecución de CI ni la instalación limpia del commit definitivo.
 

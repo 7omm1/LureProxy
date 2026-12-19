@@ -8,7 +8,7 @@ LureProxy es un prototipo para pruebas locales y no está preparado para exposic
 
 No publiques vulnerabilidades explotables, credenciales ni datos personales en una incidencia pública. Contacta en privado a la persona responsable del repositorio y proporciona una descripción, la versión o commit afectado, pasos para reproducir el problema y su posible impacto. Usa datos ficticios y evita acceder a sistemas o información de terceros sin autorización.
 
-El repositorio aún es privado y el canal de reportes privados de GitHub no está habilitado. Antes de hacerlo público, su responsable debe habilitar **Private vulnerability reporting** en la configuración de seguridad del repositorio y añadir aquí el enlace al formulario de reporte. Hasta entonces, no existe un canal público de reporte anunciado por este proyecto.
+El repositorio es privado y no se ha confirmado que el canal de reportes privados de GitHub esté habilitado. Antes de hacerlo público, su responsable debe establecer y documentar un canal privado de contacto. Una vez público, puede habilitar **Private vulnerability reporting** en la configuración de seguridad y añadir aquí el enlace al formulario. Hasta entonces, no existe un canal público de reporte anunciado por este proyecto.
 
 ## Alcance de soporte
 
