@@ -9,3 +9,4 @@
 - [Decisión 0001](decisiones/0001-fase-cero.md) — alcance del primer prototipo.
 - [Decisión 0002](decisiones/0002-publicacion-bloqueos.md) — publicación y reversión de bloqueos.
 - [Análisis de imágenes](analisis-imagenes.md) — hallazgos, medidas y mantenimiento pendiente de dependencias.
+- [Preparación de v0.1.0](release-v0.1.0.md) — comprobaciones pendientes y borrador de notas de versión.

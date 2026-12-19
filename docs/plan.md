@@ -36,7 +36,7 @@ Los registros deben contener lo necesario para entender un evento. Las cookies, 
 
 En Compose, el origen, la base de datos y el procesador quedarán sin puertos publicados. Si el origen está fuera de Docker, habrá que restringir su acceso por firewall o red privada. El panel quedará en localhost al principio. Antes de habilitar acceso remoto, quiero probar TLS, MFA, protección CSRF, límites de autenticación, permisos y auditoría.
 
-Para el empaquetado quedan pendientes los permisos mínimos de los contenedores, los sistemas de archivos de solo lectura donde sea viable, las imágenes fijadas por digest y su actualización. En CI quiero generar un inventario de componentes (SBOM) y escanear dependencias e imágenes. Los secretos y datos persistentes quedarán fuera del repositorio. El [modelo de amenazas](threat-model.md) recoge los riesgos del prototipo. La saturación del enlace y la mitigación de DDoS volumétrico quedan fuera del primer alcance.
+El proxy usa un sistema de archivos raíz de solo lectura y capacidades Linux reducidas. Las imágenes base están fijadas por digest; CI genera un inventario de componentes (SBOM), audita dependencias del panel y analiza las imágenes. Queda mantener y actualizar esas referencias, revisar los permisos de los demás componentes y repetir los análisis. Los secretos y datos persistentes quedarán fuera del repositorio. El [modelo de amenazas](threat-model.md) recoge los riesgos del prototipo. La saturación del enlace y la mitigación de DDoS volumétrico quedan fuera del primer alcance.
 
 ## Orden de trabajo
 
@@ -53,7 +53,7 @@ Voy a comparar el origen directo, Caddy sin reglas y Caddy con señuelos y regis
 
 Como metas iniciales de la prueba, quiero añadir menos de 20 ms en p95, mantener el sitio disponible con el panel y el procesador detenidos y obtener cero bloqueos sobre un conjunto versionado de solicitudes legítimas. Si una prueba detecta secretos en los registros, acceso administrativo indebido, tráfico legítimo roto o una reversión fallida, queda por resolver antes de publicar la v0.1.0.
 
-Para la publicación también quedan por decidir la licencia, el alcance del soporte y la disponibilidad del nombre, dominio y marca. El README en español e inglés, la demostración, la guía de contribución y la política de seguridad deberán reflejar lo que se haya probado para esa versión.
+La licencia elegida es Apache 2.0 y el alcance del soporte figura en la política de seguridad. Antes de publicar el repositorio, hay que habilitar un canal privado de vulnerabilidades y documentarlo. La revisión del nombre y la marca sigue abierta; las consultas de dominio son puntuales y no reservan el nombre. El README en español e inglés, la demostración, la guía de contribución y la política de seguridad deberán reflejar lo que se haya probado para esa versión. La v0.1.0 se prepara como prototipo para pruebas locales, no para producción ni exposición a Internet.
 
 ## Ideas para después
 

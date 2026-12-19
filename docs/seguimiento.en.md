@@ -8,6 +8,8 @@ The prototype runs locally with Docker Compose and is being prepared for v0.1.0.
 
 ## Checks performed
 
+- **Verification of commit `7edd13a`.** The [CI run](https://github.com/7omm1/LureProxy/actions/runs/49446204394) succeeded, including the tests and scans configured in the workflow. On December 17, 2026, the Python unit tests and the smoke, origin compatibility, log rotation, reload with rollback and panel tests also passed locally. The `pdo_sqlite` extension was installed but disabled; it was enabled for the PHP command without changing the system configuration.
+
 - **Proxy permissions.** The Caddy container has a read-only root filesystem, drops Linux capabilities except the one needed to bind privileged ports, and prevents gaining additional privileges. The publisher mounts its temporary directory in memory. Integration, origin compatibility, reload, rollback and restart recovery tests passed locally with this configuration.
 - **Proxy and decoys.** HTTPS reaches the origin. When it stops, decoys still work and origin requests return `502`; access recovers when it restarts. `POST` to a decoy returns `405`. The first integration test version also passed in [GitHub Actions on December 13, 2026](https://github.com/7omm1/LureProxy/actions/runs/49069809208).
 - **Local TLS.** Integration checks the chain and `localhost` name using Caddy's internal CA public certificate. The publisher test uses the same root certificate before and after recreating the proxy while retaining `caddy_data`.

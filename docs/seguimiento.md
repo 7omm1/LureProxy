@@ -8,6 +8,8 @@ El prototipo corre en local con Docker Compose y se prepara para v0.1.0. La comp
 
 ## Qué comprobé
 
+- **Verificación del commit `7edd13a`.** La [ejecución de CI](https://github.com/7omm1/LureProxy/actions/runs/49446204394) terminó correctamente, incluidas las pruebas y los análisis configurados en el flujo. El 17 de diciembre de 2026 también pasaron localmente las pruebas unitarias de Python, integración básica, compatibilidad con el origen, rotación de logs, recarga con reversión y panel. La extensión `pdo_sqlite` estaba instalada pero deshabilitada; se activó para ejecutar PHP, sin cambiar la configuración del sistema.
+
 - **Permisos del proxy.** El contenedor de Caddy usa un sistema de archivos raíz de solo lectura, descarta las capacidades Linux salvo la necesaria para enlazar puertos privilegiados y desactiva la adquisición de privilegios adicionales. El publicador monta su directorio temporal en memoria. Con esta configuración pasaron las pruebas locales de integración, compatibilidad con el origen y recarga, reversión y recuperación tras reinicio.
 
 - **Proxy y señuelos.** HTTPS llega al origen. Si lo detengo, los señuelos siguen funcionando y las solicitudes al origen reciben `502`. Al levantarlo de nuevo, el proxy recupera el acceso. Un `POST` a un señuelo devuelve `405`. La primera versión de la prueba de integración también pasó en [GitHub Actions el 13 de diciembre de 2026](https://github.com/7omm1/LureProxy/actions/runs/49069809208).

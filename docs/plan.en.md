@@ -36,7 +36,7 @@ Log only what is needed to understand events; exclude cookies, credentials, toke
 
 The origin, database and processor should have no published ports in Compose. Restrict external origins through a firewall or private network. Keep the panel on localhost initially; before remote access, test TLS, MFA, CSRF protection, authentication limits, permissions and auditing.
 
-Packaging work includes minimum container permissions, read-only filesystems where feasible, digest-pinned images and updates. CI should generate an SBOM and scan dependencies and images. Keep secrets and persistent data outside the repository. See the [threat model](threat-model.en.md). Link saturation and volumetric DDoS mitigation are outside the initial scope.
+The proxy uses a read-only root filesystem and reduced Linux capabilities. Base images are pinned by digest; CI generates an SBOM, audits panel dependencies and scans the images. Maintaining and updating those references, reviewing the other components' permissions and repeating the scans remain necessary. Keep secrets and persistent data outside the repository. See the [threat model](threat-model.en.md). Link saturation and volumetric DDoS mitigation are outside the initial scope.
 
 ## Work order
 
@@ -53,7 +53,7 @@ Compare the direct origin, Caddy without rules, and Caddy with decoys and logs. 
 
 Initial goals are less than 20 ms added p95 latency, site availability with panel and processor stopped, and zero blocks against a versioned set of legitimate requests. Secrets in logs, unauthorized administrative access, broken legitimate traffic, or failed rollback must be resolved before v0.1.0.
 
-Release decisions also include licensing, support scope, and availability of the name, domain and brand. Spanish and English READMEs, demonstration, contribution guide and security policy must reflect what was tested for the release.
+The selected license is Apache 2.0 and the support scope is stated in the security policy. Before making the repository public, enable and document a private vulnerability reporting channel. Review of the name and brand remains open; a domain availability check is a snapshot and does not reserve it. Spanish and English READMEs, demonstration, contribution guide and security policy must reflect what was tested for the release. Version 0.1.0 is being prepared as a local testing prototype, not for production or Internet exposure.
 
 ## Later ideas
 

@@ -9,3 +9,4 @@
 - [Decision 0001](decisiones/0001-fase-cero.en.md) — initial prototype scope.
 - [Decision 0002](decisiones/0002-publicacion-bloqueos.en.md) — publishing and rolling back blocks.
 - [Image security analysis](analisis-imagenes.en.md) — findings, mitigations and remaining dependency maintenance.
+- [Preparing v0.1.0](release-v0.1.0.en.md) — pending checks and draft release notes.
