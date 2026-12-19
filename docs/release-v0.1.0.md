@@ -20,6 +20,10 @@ La [ejecución del commit `94811ac`](https://github.com/7omm1/LureProxy/actions/
 
 La [ejecución de CI del commit `1be758c`](https://github.com/7omm1/LureProxy/actions/runs/50505134255) pasó las pruebas, la auditoría del panel y los análisis de ambas imágenes; incluye los dos SBOM como artefactos. El 19 de diciembre de 2026, desde un archivo limpio de ese commit, se instalaron las dependencias del panel y pasaron sus pruebas, las pruebas unitarias de Python y la integración básica. La instalación limpia completa de un commit posterior sigue pendiente.
 
+La [ejecución de CI del commit `7041834`](https://github.com/7omm1/LureProxy/actions/runs/50509676740) también pasó las pruebas, la auditoría de Composer y los análisis de ambas imágenes; generó sus SBOM. Esta ejecución no verifica los cambios posteriores ni reemplaza la instalación limpia del commit definitivo.
+
+El 19 de diciembre de 2026 se envió un mensaje de prueba desde `lureproxy.contact@gmail.com` a esa misma dirección y se confirmó su presencia en la bandeja de entrada. Quedan por comprobar la recepción desde una dirección externa y la supervisión efectiva del buzón.
+
 El mismo día se confirmó que el repositorio era privado; la API de reportes privados devolvió 404 y no confirmó su estado. La [documentación de GitHub](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/configure-vulnerability-reporting/configure-for-a-repository) describe la habilitación de esta función para repositorios públicos.
 
 El 19 de diciembre de 2026 pasaron en el árbol de trabajo las pruebas unitarias de Python, del panel, de integración básica, de compatibilidad con el origen, de rotación de logs y de recarga con reversión, vencimiento y recuperación. El panel se probó habilitando `pdo_sqlite` para el proceso de PHP. También se comprobaron los destinos de los enlaces locales de los README y de la documentación. Estas comprobaciones no sustituyen la ejecución de CI ni la instalación limpia del commit definitivo.

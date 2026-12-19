@@ -20,6 +20,10 @@ The [run for commit `94811ac`](https://github.com/7omm1/LureProxy/actions/runs/5
 
 The [CI run for commit `1be758c`](https://github.com/7omm1/LureProxy/actions/runs/50505134255) passed the tests, panel audit, and scans of both images; both SBOMs are included as artifacts. On December 19, 2026, panel dependencies were installed from a clean archive of that commit, and the panel, Python unit and smoke tests passed. A complete clean installation of any subsequent commit remains outstanding.
 
+The [CI run for commit `7041834`](https://github.com/7omm1/LureProxy/actions/runs/50509676740) also passed the tests, Composer audit, and scans of both images; it generated their SBOMs. This run does not verify later changes or replace a clean installation of the final commit.
+
+On December 19, 2026, a test message was sent from `lureproxy.contact@gmail.com` to the same address and confirmed in the inbox. Receipt from an external address and active monitoring of the mailbox still need confirmation.
+
 On the same day, the repository was confirmed to be private; the private vulnerability reporting API returned 404 and did not confirm its status. [GitHub's documentation](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/configure-vulnerability-reporting/configure-for-a-repository) describes enabling this feature for public repositories.
 
 On December 19, 2026, the Python unit, panel, smoke, origin compatibility, log rotation and reload with rollback, expiration and recovery tests passed on the working tree. The panel test enabled `pdo_sqlite` for the PHP process. The local link targets in the READMEs and documentation were also checked. These checks do not replace CI or a clean installation of the final commit.
