@@ -53,7 +53,7 @@ Compare the direct origin, Caddy without rules, and Caddy with decoys and logs. 
 
 Initial goals are less than 20 ms added p95 latency, site availability with panel and processor stopped, and zero blocks against a versioned set of legitimate requests. Secrets in logs, unauthorized administrative access, broken legitimate traffic, or failed rollback must be resolved before v0.1.0.
 
-The selected license is Apache 2.0 and the support scope is stated in the security policy. Before making the repository public, enable and document a private vulnerability reporting channel. Review of the name and brand remains open; a domain availability check is a snapshot and does not reserve it. Spanish and English READMEs, demonstration, contribution guide and security policy must reflect what was tested for the release. Version 0.1.0 is being prepared as a local testing prototype, not for production or Internet exposure.
+The selected license is Apache 2.0 and the support scope and private contact address are stated in the security policy. Confirm the mailbox is monitored before making the repository public; once public, enable GitHub private vulnerability reporting. Review of the name and brand remains open; a domain availability check is a snapshot and does not reserve it. Spanish and English READMEs, demonstration, contribution guide and security policy must reflect what was tested for the release. Version 0.1.0 is being prepared as a local testing prototype, not for production or Internet exposure.
 
 ## Later ideas
 

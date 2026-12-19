@@ -53,7 +53,7 @@ Voy a comparar el origen directo, Caddy sin reglas y Caddy con señuelos y regis
 
 Como metas iniciales de la prueba, quiero añadir menos de 20 ms en p95, mantener el sitio disponible con el panel y el procesador detenidos y obtener cero bloqueos sobre un conjunto versionado de solicitudes legítimas. Si una prueba detecta secretos en los registros, acceso administrativo indebido, tráfico legítimo roto o una reversión fallida, queda por resolver antes de publicar la v0.1.0.
 
-La licencia elegida es Apache 2.0 y el alcance del soporte figura en la política de seguridad. Antes de publicar el repositorio, hay que habilitar un canal privado de vulnerabilidades y documentarlo. La revisión del nombre y la marca sigue abierta; las consultas de dominio son puntuales y no reservan el nombre. El README en español e inglés, la demostración, la guía de contribución y la política de seguridad deberán reflejar lo que se haya probado para esa versión. La v0.1.0 se prepara como prototipo para pruebas locales, no para producción ni exposición a Internet.
+La licencia elegida es Apache 2.0 y la política de seguridad indica el alcance del soporte y una dirección de contacto privado. Antes de publicar el repositorio, hay que confirmar que el buzón se revisa; una vez público, habilitar los reportes privados de GitHub. La revisión del nombre y la marca sigue abierta; las consultas de dominio son puntuales y no reservan el nombre. El README en español e inglés, la demostración, la guía de contribución y la política de seguridad deberán reflejar lo que se haya probado para esa versión. La v0.1.0 se prepara como prototipo para pruebas locales, no para producción ni exposición a Internet.
 
 ## Ideas para después
 

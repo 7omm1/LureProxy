@@ -9,7 +9,8 @@ Este documento es un borrador para preparar el primer release. La versión propu
 - [ ] Revisar los cambios finales y confirmar el commit que llevará la etiqueta `v0.1.0`.
 - [ ] Ejecutar el flujo de CI sobre ese commit y comprobar que pasan las pruebas, la auditoría de Composer y los análisis de ambas imágenes. Conservar o enlazar los SBOM generados por esa ejecución.
 - [ ] Repetir la instalación y las instrucciones principales del README desde una copia limpia, incluidos los requisitos del panel.
-- [ ] Establecer y documentar un canal privado de contacto antes de hacer público el repositorio. Una vez público, habilitar los reportes privados de GitHub y actualizar [SECURITY.es.md](../SECURITY.es.md) y [SECURITY.md](../SECURITY.md) con el enlace confirmado.
+- [x] Documentar una dirección de contacto privado en [SECURITY.md](../SECURITY.md) y [SECURITY.es.md](../SECURITY.es.md).
+- [ ] Confirmar que el buzón de contacto recibe mensajes y se revisa. Una vez público el repositorio, habilitar los reportes privados de GitHub y añadir el enlace confirmado en ambas políticas.
 - [ ] Revisar el [análisis de imágenes](analisis-imagenes.md), en particular el mantenimiento de la compilación propia de Caddy y el commit no estable de `smallstep/certificates`.
 - [ ] Revisar estas notas y sus limitaciones contra el commit definitivo; crear la etiqueta y el release solo después de completar las comprobaciones.
 

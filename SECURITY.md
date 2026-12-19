@@ -6,9 +6,9 @@ LureProxy is a local testing prototype and is not ready for Internet exposure or
 
 ## Reporting a vulnerability
 
-Do not publish exploitable vulnerabilities, credentials, or personal data in a public issue. Contact the repository maintainer privately with a description, the affected version or commit, reproduction steps, and potential impact. Use fictional data and do not access third-party systems or information without authorization.
+Do not publish exploitable vulnerabilities, credentials, or personal data in a public issue. Email [lureproxy.contact@gmail.com](mailto:lureproxy.contact@gmail.com) with a description, the affected version or commit, reproduction steps, and potential impact. Use fictional data and do not access third-party systems or information without authorization.
 
-The repository is private and the status of GitHub private vulnerability reporting has not been confirmed. Before making it public, its owner must establish and document a private contact channel. Once public, the owner can enable **Private vulnerability reporting** in the security settings and add the reporting link here. Until then, no public reporting channel is advertised by this project.
+The repository is private and the status of GitHub private vulnerability reporting has not been confirmed. Once the repository is public, its owner can enable **Private vulnerability reporting** in the security settings and add the reporting link here.
 
 ## Support scope
 
