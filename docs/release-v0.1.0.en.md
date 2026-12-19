@@ -15,6 +15,8 @@ This document is a draft for preparing the first release. The proposed version i
 
 The [CI run for commit `7edd13a`](https://github.com/7omm1/LureProxy/actions/runs/49446204394) passed, but does not verify subsequent changes. See [progress](seguimiento.en.md) for tests and their limitations.
 
+The [run for commit `94811ac`](https://github.com/7omm1/LureProxy/actions/runs/50503717182) failed because a pinned BusyBox revision was no longer available, panel dependencies had security advisories, and packages in the origin image had vulnerabilities. Updates are in preparation; another CI run is needed to verify them.
+
 On December 19, 2026, the Python unit, panel, smoke, origin compatibility, log rotation and reload with rollback, expiration and recovery tests passed on the working tree. The panel test enabled `pdo_sqlite` for the PHP process. The local link targets in the READMEs and documentation were also checked. These checks do not replace CI or a clean installation of the final commit.
 
 On December 17, 2026, Python unit, panel, smoke, origin compatibility, log rotation, and reload with rollback, expiration and recovery tests were repeated against the working tree. All passed; this does not replace CI or a clean installation of the final commit. The GitHub API returned HTTP 404 when queried for the private vulnerability reporting status, so its enablement remains unconfirmed.

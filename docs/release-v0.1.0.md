@@ -15,6 +15,8 @@ Este documento es un borrador para preparar el primer release. La versión propu
 
 La [ejecución de CI del commit `7edd13a`](https://github.com/7omm1/LureProxy/actions/runs/49446204394) pasó, pero no verifica los cambios posteriores a ese commit. El [seguimiento](seguimiento.md) recoge las pruebas y sus límites.
 
+La [ejecución del commit `94811ac`](https://github.com/7omm1/LureProxy/actions/runs/50503717182) falló por una revisión de BusyBox que ya no estaba disponible, avisos en dependencias del panel y vulnerabilidades en paquetes de la imagen del origen. Hay actualizaciones en preparación; se necesita una nueva ejecución de CI para comprobarlas.
+
 El 19 de diciembre de 2026 pasaron en el árbol de trabajo las pruebas unitarias de Python, del panel, de integración básica, de compatibilidad con el origen, de rotación de logs y de recarga con reversión, vencimiento y recuperación. El panel se probó habilitando `pdo_sqlite` para el proceso de PHP. También se comprobaron los destinos de los enlaces locales de los README y de la documentación. Estas comprobaciones no sustituyen la ejecución de CI ni la instalación limpia del commit definitivo.
 
 El 17 de diciembre de 2026 se repitieron sobre el árbol de trabajo las pruebas unitarias de Python, panel, integración básica, compatibilidad con el origen, rotación de logs y recarga con reversión, vencimiento y recuperación. Todas pasaron; esto no sustituye CI ni la instalación limpia del commit definitivo. La consulta al estado del canal privado de vulnerabilidades mediante la API de GitHub devolvió HTTP 404, por lo que su habilitación sigue sin confirmarse.

@@ -10,7 +10,7 @@ LureProxy es un proxy de observación local que ayuda a examinar tráfico automa
 
 Se necesita Docker con Compose. Desde este directorio:
 
-Las imágenes base del proxy y del origen de ejemplo están fijadas por digest en `proxy/Dockerfile` y `examples/Dockerfile`. Compose construye el proxy con actualizaciones de seguridad de Alpine fijadas por versión y el origen sin `pip`, que no necesita para ejecutar el ejemplo. Para actualizar las bases o paquetes, verifica las versiones oficiales, cambia las referencias y ejecuta las pruebas antes de desplegar. Los paquetes fijados deben seguir disponibles en el repositorio de Alpine para reconstruir la imagen.
+Las imágenes base del proxy y del origen de ejemplo están fijadas por digest en `proxy/Dockerfile` y `examples/Dockerfile`. Ambas incluyen actualizaciones de seguridad de Alpine fijadas por versión; el origen se construye sin `pip`, que no necesita para ejecutar el ejemplo. Para actualizar las bases o paquetes, verifica las versiones oficiales, cambia las referencias y ejecuta las pruebas antes de desplegar. Los paquetes fijados deben seguir disponibles en el repositorio de Alpine para reconstruir la imagen.
 
 ```bash
 cp .env.example .env
