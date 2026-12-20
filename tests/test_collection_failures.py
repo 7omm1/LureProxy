@@ -4,15 +4,34 @@ import os
 import sqlite3
 import subprocess
 import sys
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, TemporaryFile
 import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "events"))
-from collect import collect
+from collect import capture_logs, collect
 
 
 class CollectionFailuresTest(unittest.TestCase):
+    def test_capture_accepts_exact_limit_and_rejects_one_extra_byte(self):
+        for size in (65536, 65537):
+            with self.subTest(size=size), TemporaryFile() as snapshot:
+                command = [sys.executable, "-c", f"import sys; sys.stdout.buffer.write(b'x' * {size})"]
+                if size == 65536:
+                    capture_logs(command, snapshot, max_bytes=65536)
+                    snapshot.seek(0)
+                    self.assertEqual(snapshot.read(), b"x" * size)
+                else:
+                    with self.assertRaisesRegex(RuntimeError, "exceeded"):
+                        capture_logs(command, snapshot, max_bytes=65536)
+                    self.assertLessEqual(snapshot.tell(), 65536)
+
+    def test_capture_times_out_when_process_closes_stdout_but_keeps_running(self):
+        command = [sys.executable, "-c", "import os, time; os.close(1); time.sleep(10)"]
+        with TemporaryFile() as snapshot, patch("collect.LOGS_TIMEOUT", 0.2):
+            with self.assertRaisesRegex(RuntimeError, "timed out"):
+                capture_logs(command, snapshot, max_bytes=1024)
+
     def test_configured_snapshot_limit_allows_retry(self):
         collector = Path(__file__).resolve().parents[1] / "events" / "collect.py"
         with TemporaryDirectory() as scratch:
