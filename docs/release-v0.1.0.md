@@ -24,6 +24,8 @@ El 19 de diciembre de 2026, desde un archivo limpio del commit `c3995b0`, se ins
 
 El mismo día, desde un archivo limpio del commit `92431fb`, pasaron las pruebas de compatibilidad con el origen, rotación de logs y recarga con reversión, vencimiento y recuperación tras reinicio. En la prueba de rotación acelerada, durante la parada del recolector se atendieron 603 accesos: se recuperaron 34 y 569 ya habían salido de la rotación, sin duplicados. Estos resultados no sustituyen CI ni la instalación completa del commit definitivo.
 
+El 19 de diciembre de 2026 se verificó el recorrido principal del README desde un archivo limpio del commit `1dfd8e4`, con un proyecto Compose y puertos aislados. Se instaló el panel con Composer y `pdo_sqlite` habilitado para PHP; HTTPS verificó la CA local, el origen y un señuelo respondieron correctamente, se importaron dos accesos y el panel devolvió 401 sin credenciales y 200 con ellas. Esta comprobación no abarcó todas las opciones del README ni sustituye la verificación del commit definitivo.
+
 La [ejecución de CI del commit `7041834`](https://github.com/7omm1/LureProxy/actions/runs/50509676740) también pasó las pruebas, la auditoría de Composer y los análisis de ambas imágenes; generó sus SBOM. Esta ejecución no verifica los cambios posteriores ni reemplaza la instalación limpia del commit definitivo.
 
 La [ejecución de CI del commit `710e14e`](https://github.com/7omm1/LureProxy/actions/runs/50511093416) pasó los cuatro trabajos y publicó los SBOM de ambas imágenes. GitHub mostró avisos de obsolescencia de Node.js 20 para algunas acciones. Esta ejecución tampoco verifica los cambios posteriores ni sustituye la instalación limpia del commit definitivo.
