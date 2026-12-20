@@ -19,13 +19,14 @@ class CollectionFailuresTest(unittest.TestCase):
                 "print('2026-01-01T00:00:00Z '"
                 "'{\"logger\":\"http.log.access.local\",\"client_ip\":\"127.0.0.1\",'"
                 "'\"method\":\"GET\",\"path\":\"/\",\"status\":200}', flush=True)\n"
+                "if sys.argv[1] == 'large': print('x' * 2048, flush=True)\n"
                 "if sys.argv[1] == 'hang': time.sleep(10)\n"
                 "sys.exit(1 if sys.argv[1] == 'fail' else 0)\n"
             )
             with closing(sqlite3.connect(":memory:")) as database:
-                for mode in ("fail", "hang"):
-                    with self.subTest(mode=mode), patch("collect.LOGS_TIMEOUT", 0.2):
-                        with self.assertRaisesRegex(RuntimeError, "status 1|timed out"):
+                for mode in ("fail", "hang", "large"):
+                    with self.subTest(mode=mode), patch("collect.LOGS_TIMEOUT", 0.2), patch("collect.MAX_SNAPSHOT_BYTES", 1024):
+                        with self.assertRaisesRegex(RuntimeError, "status 1|timed out|exceeded"):
                             collect(database, "local", [sys.executable, str(script), mode])
                         self.assertIsNone(database.execute(
                             "SELECT 1 FROM sqlite_schema WHERE name = 'access_events'"

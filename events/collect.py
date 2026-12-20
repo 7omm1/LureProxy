@@ -5,6 +5,7 @@ from contextlib import closing
 from datetime import datetime, timedelta
 import json
 import os
+import selectors
 import sqlite3
 import subprocess
 import sys
@@ -14,6 +15,40 @@ import time
 from import_logs import LABEL, SCHEMA, add_retention_option, import_snapshot, retention_days
 
 LOGS_TIMEOUT = 60
+MAX_SNAPSHOT_BYTES = 64 * 1024 * 1024
+
+
+def capture_logs(command, snapshot):
+    deadline = time.monotonic() + LOGS_TIMEOUT
+    with subprocess.Popen(command, stdout=subprocess.PIPE) as process:
+        try:
+            with selectors.DefaultSelector() as selector:
+                selector.register(process.stdout, selectors.EVENT_READ)
+                size = 0
+                while True:
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0 or not selector.select(remaining):
+                        raise RuntimeError(f"docker compose logs timed out after {LOGS_TIMEOUT} seconds")
+                    chunk = os.read(process.stdout.fileno(), 65536)
+                    if not chunk:
+                        break
+                    size += len(chunk)
+                    if size > MAX_SNAPSHOT_BYTES:
+                        raise RuntimeError(f"docker compose logs exceeded {MAX_SNAPSHOT_BYTES} bytes")
+                    snapshot.write(chunk)
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise RuntimeError(f"docker compose logs timed out after {LOGS_TIMEOUT} seconds")
+            try:
+                status = process.wait(timeout=remaining)
+            except subprocess.TimeoutExpired as error:
+                raise RuntimeError(f"docker compose logs timed out after {LOGS_TIMEOUT} seconds") from error
+            if status:
+                raise RuntimeError(f"docker compose logs exited with status {status}")
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait()
 
 
 def collect(database, site, compose, days=None):
@@ -39,12 +74,7 @@ def collect(database, site, compose, days=None):
     # Capture to a temporary file so a failed or stalled Docker command cannot
     # leave a partial snapshot in the database or block the collector forever.
     with tempfile.TemporaryFile() as snapshot:
-        try:
-            subprocess.run([*command, "proxy"], stdout=snapshot, check=True, timeout=LOGS_TIMEOUT)
-        except subprocess.TimeoutExpired as error:
-            raise RuntimeError(f"docker compose logs timed out after {LOGS_TIMEOUT} seconds") from error
-        except subprocess.CalledProcessError as error:
-            raise RuntimeError(f"docker compose logs exited with status {error.returncode}") from error
+        capture_logs([*command, "proxy"], snapshot)
         snapshot.seek(0)
         counts, latest = import_snapshot(database, snapshot, site, days)
     if latest is not None:
