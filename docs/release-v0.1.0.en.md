@@ -22,6 +22,8 @@ The [CI run for commit `1be758c`](https://github.com/7omm1/LureProxy/actions/run
 
 On December 19, 2026, panel dependencies were installed from a clean archive of commit `c3995b0`, and the panel, Python unit and Docker smoke tests passed. The PHP process enabled `pdo_sqlite` for the panel. This check does not cover all README instructions or replace a clean installation and CI for the final commit.
 
+On the same day, the origin compatibility, log rotation and reload tests, including rollback, expiration and restart recovery, passed from a clean archive of commit `92431fb`. In the accelerated rotation test, 603 requests were served while the collector was stopped: 34 were recovered and 569 had already rotated out, with no duplicates. These results do not replace CI or a complete installation of the final commit.
+
 The [CI run for commit `7041834`](https://github.com/7omm1/LureProxy/actions/runs/50509676740) also passed the tests, Composer audit, and scans of both images; it generated their SBOMs. This run does not verify later changes or replace a clean installation of the final commit.
 
 The [CI run for commit `710e14e`](https://github.com/7omm1/LureProxy/actions/runs/50511093416) passed all four jobs and published both image SBOMs. GitHub reported Node.js 20 deprecation warnings for some actions. This run does not verify later changes or replace a clean installation of the final commit.

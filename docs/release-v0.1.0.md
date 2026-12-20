@@ -22,6 +22,8 @@ La [ejecución de CI del commit `1be758c`](https://github.com/7omm1/LureProxy/ac
 
 El 19 de diciembre de 2026, desde un archivo limpio del commit `c3995b0`, se instalaron las dependencias del panel y pasaron las pruebas del panel, las pruebas unitarias de Python y la integración básica con Docker. Para el panel se habilitó `pdo_sqlite` en el proceso de PHP. Esta comprobación no cubre todas las instrucciones del README ni sustituye la instalación limpia y CI del commit definitivo.
 
+El mismo día, desde un archivo limpio del commit `92431fb`, pasaron las pruebas de compatibilidad con el origen, rotación de logs y recarga con reversión, vencimiento y recuperación tras reinicio. En la prueba de rotación acelerada, durante la parada del recolector se atendieron 603 accesos: se recuperaron 34 y 569 ya habían salido de la rotación, sin duplicados. Estos resultados no sustituyen CI ni la instalación completa del commit definitivo.
+
 La [ejecución de CI del commit `7041834`](https://github.com/7omm1/LureProxy/actions/runs/50509676740) también pasó las pruebas, la auditoría de Composer y los análisis de ambas imágenes; generó sus SBOM. Esta ejecución no verifica los cambios posteriores ni reemplaza la instalación limpia del commit definitivo.
 
 La [ejecución de CI del commit `710e14e`](https://github.com/7omm1/LureProxy/actions/runs/50511093416) pasó los cuatro trabajos y publicó los SBOM de ambas imágenes. GitHub mostró avisos de obsolescencia de Node.js 20 para algunas acciones. Esta ejecución tampoco verifica los cambios posteriores ni sustituye la instalación limpia del commit definitivo.
