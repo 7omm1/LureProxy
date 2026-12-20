@@ -8,9 +8,12 @@ import os
 import sqlite3
 import subprocess
 import sys
+import tempfile
 import time
 
 from import_logs import LABEL, SCHEMA, add_retention_option, import_snapshot, retention_days
+
+LOGS_TIMEOUT = 60
 
 
 def collect(database, site, compose, days=None):
@@ -33,14 +36,17 @@ def collect(database, site, compose, days=None):
         # Use a short overlap and let the event key deduplicate replayed rows.
         seconds = datetime.fromisoformat(checkpoint[0][:19]) - timedelta(seconds=2)
         command.extend(["--since", seconds.isoformat() + "Z"])
-    with subprocess.Popen([*command, "proxy"], stdout=subprocess.PIPE) as logs:
+    # Capture to a temporary file so a failed or stalled Docker command cannot
+    # leave a partial snapshot in the database or block the collector forever.
+    with tempfile.TemporaryFile() as snapshot:
         try:
-            counts, latest = import_snapshot(database, logs.stdout, site, days)
-            if logs.wait():
-                raise RuntimeError(f"docker compose logs exited with status {logs.returncode}")
-        finally:
-            if logs.poll() is None:
-                logs.kill()
+            subprocess.run([*command, "proxy"], stdout=snapshot, check=True, timeout=LOGS_TIMEOUT)
+        except subprocess.TimeoutExpired as error:
+            raise RuntimeError(f"docker compose logs timed out after {LOGS_TIMEOUT} seconds") from error
+        except subprocess.CalledProcessError as error:
+            raise RuntimeError(f"docker compose logs exited with status {error.returncode}") from error
+        snapshot.seek(0)
+        counts, latest = import_snapshot(database, snapshot, site, days)
     if latest is not None:
         with database:
             database.execute("""

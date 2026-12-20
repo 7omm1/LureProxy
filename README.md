@@ -80,6 +80,8 @@ python3 events/collect.py --database "$event_db" --site local --interval 15
 
 The importer reports inserted, duplicate, ignored and discarded lines and records Docker UTC time, site, connection IP, method, path without query, status and rule ID when present. Without `--interval`, the collector reads once; otherwise it saves a successful checkpoint per site and rereads a short overlap on restart. Logs rotated out before capture are lost.
 
+Each log capture has a 60-second deadline and uses a local temporary file, so sufficient temporary disk space is required. If Docker fails or exceeds the deadline, the capture is discarded, the failure is recorded, and periodic collection retries at the next interval.
+
 Optional `--retention-days 30` on either command retains 30 days for the site: each read deletes older rows and skips expired events that reappear. JSON reports `pruned` and `expired`. Use the same policy in every writer for that site; when stopped, cleanup resumes on the next read. SQLite may reuse freed database space.
 
 Make a consistent backup while collection runs, to a new file in an existing directory; restore it to another new path:

@@ -90,6 +90,8 @@ python3 events/collect.py --database "$event_db" --site local --interval 15
 
 Sin `--interval`, el comando hace una sola lectura. El recolector guarda el último punto de lectura exitoso por sitio y vuelve a leer un tramo corto al reanudar. Los registros que Docker haya rotado antes de la captura quedan fuera de la base.
 
+Cada lectura de logs tiene un plazo de 60 segundos y usa un archivo temporal local; debe haber espacio suficiente para la captura. Si Docker falla o supera ese plazo, se descarta la captura, se registra el fallo y la ejecución periódica vuelve a intentarlo en el siguiente intervalo.
+
 La retención de SQLite es opcional. Añade `--retention-days 30` al recolector o al importador para conservar 30 días de accesos del sitio indicado. Al iniciar cada lectura, el comando elimina las filas anteriores al corte UTC y omite esos eventos si reaparecen en los logs. La salida JSON incluye `pruned` para las filas eliminadas y `expired` para las entradas omitidas por antigüedad. Mantén la misma opción en cada proceso que escriba accesos para ese sitio. Con el recolector detenido, la limpieza se reanuda en la próxima lectura. SQLite puede reutilizar el espacio liberado dentro de la base.
 
 ### Copia y restauración de eventos
