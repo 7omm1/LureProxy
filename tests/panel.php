@@ -47,6 +47,10 @@ try {
     expect(str_contains($request('/reglas', $password, language: 'en')->getContent(), 'Blocking rules'), 'English rules page did not render');
     $switchBack = $request('/reglas?lang=en', $password, language: 'es');
     expect(str_contains($switchBack->getContent(), 'Blocking rules') && $switchBack->headers->getCookies()[0]->getValue() === 'en', 'Switching back to English failed');
+    $languageLinks = $request('/?site=local&path=admin&page=2&lang=es', $password)->getContent();
+    expect(preg_match('/href="([^"]+)" lang="en"/', $languageLinks, $link) === 1, 'English language link is missing');
+    parse_str((string) parse_url(html_entity_decode($link[1]), PHP_URL_QUERY), $languageQuery);
+    expect($languageQuery === ['site' => 'local', 'path' => 'admin', 'page' => '2', 'lang' => 'en'], 'Switching languages lost the active filters or page');
     expect(str_contains($request('/?lang=xx', $password, language: null)->getContent(), '<html lang="en">'), 'Invalid language did not fall back to English');
     expect(str_contains($request('/?lang%5B%5D=es', $password, language: null)->getContent(), '<html lang="en">'), 'Array language did not fall back to English');
     expect(str_contains($request('/?day=2026-02-31', $password, language: null)->getContent(), 'Invalid date.'), 'English validation message did not render');
@@ -204,9 +208,13 @@ try {
     symlink($state.'/v2-confirmed/proposal.json', $state.'/requests/'.$linkedId.'.json');
     $brokenId = str_repeat('b', 32);
     file_put_contents($state.'/requests/'.$brokenId.'.json', 'invalid JSON');
-    $invalidQueue = $request('/reglas?solicitud='.$linkedId, $password)->getContent();
+    $invalidQueue = $request('/reglas', $password)->getContent();
     expect(!str_contains($invalidQueue, $linkedId) && !str_contains($invalidQueue, $brokenId),
         'The panel followed a symbolic link or listed malformed queue data');
+    $selectedQueue = $request('/reglas?solicitud='.$linkedId, $password)->getContent();
+    expect(preg_match('/href="([^"]+)" lang="en"/', $selectedQueue, $ruleLink) === 1, 'Rules language link is missing');
+    parse_str((string) parse_url(html_entity_decode($ruleLink[1]), PHP_URL_QUERY), $ruleQuery);
+    expect(($ruleQuery['solicitud'] ?? null) === $linkedId && ($ruleQuery['lang'] ?? null) === 'en', 'Switching languages lost the selected request');
     expect(readlink($state.'/current') === 'v2-confirmed' && readlink($state.'/pending') === 'v3-pending', 'Queuing mutated publisher state');
 
     $db = new PDO('sqlite:'.$file);
