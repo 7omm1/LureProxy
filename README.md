@@ -80,7 +80,7 @@ python3 events/collect.py --database "$event_db" --site local --interval 15
 
 The importer reports inserted, duplicate, ignored and discarded lines and records Docker UTC time, site, connection IP, method, path without query, status and rule ID when present. Without `--interval`, the collector reads once; otherwise it saves a successful checkpoint per site and rereads a short overlap on restart. Logs rotated out before capture are lost.
 
-Each log capture has a 60-second deadline and a 64 MiB limit in a local temporary file, so sufficient temporary disk space is required. If Docker fails or either limit is exceeded, the capture is discarded, the failure is recorded, and periodic collection retries at the next interval. If the retained logs exceed the limit, reduce their volume or rotation window before collecting them.
+Each log capture has a 60-second deadline and a 64 MiB limit in a local temporary file, so sufficient temporary disk space is required. If Docker fails or either limit is exceeded, the capture is discarded, the failure is recorded, and periodic collection retries at the next interval. If retained logs exceed the limit, reduce their volume or rotation window, or increase the limit with `--max-snapshot-mib 128` (1–1024 MiB). Reserve enough temporary disk space for the chosen limit.
 
 Optional `--retention-days 30` on either command retains 30 days for the site: each read deletes older rows and skips expired events that reappear. JSON reports `pruned` and `expired`. Use the same policy in every writer for that site; when stopped, cleanup resumes on the next read. SQLite may reuse freed database space.
 

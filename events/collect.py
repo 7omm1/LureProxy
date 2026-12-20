@@ -18,7 +18,7 @@ LOGS_TIMEOUT = 60
 MAX_SNAPSHOT_BYTES = 64 * 1024 * 1024
 
 
-def capture_logs(command, snapshot):
+def capture_logs(command, snapshot, max_bytes):
     deadline = time.monotonic() + LOGS_TIMEOUT
     with subprocess.Popen(command, stdout=subprocess.PIPE) as process:
         try:
@@ -33,8 +33,8 @@ def capture_logs(command, snapshot):
                     if not chunk:
                         break
                     size += len(chunk)
-                    if size > MAX_SNAPSHOT_BYTES:
-                        raise RuntimeError(f"docker compose logs exceeded {MAX_SNAPSHOT_BYTES} bytes")
+                    if size > max_bytes:
+                        raise RuntimeError(f"docker compose logs exceeded {max_bytes} bytes")
                     snapshot.write(chunk)
             remaining = deadline - time.monotonic()
             if remaining <= 0:
@@ -51,7 +51,7 @@ def capture_logs(command, snapshot):
                 process.wait()
 
 
-def collect(database, site, compose, days=None):
+def collect(database, site, compose, days=None, max_snapshot_bytes=MAX_SNAPSHOT_BYTES):
     # Some Compose versions can reuse an existing project even when an explicit
     # configuration file has disappeared. Treat that as a failed capture.
     for index, value in enumerate(compose):
@@ -74,7 +74,7 @@ def collect(database, site, compose, days=None):
     # Capture to a temporary file so a failed or stalled Docker command cannot
     # leave a partial snapshot in the database or block the collector forever.
     with tempfile.TemporaryFile() as snapshot:
-        capture_logs([*command, "proxy"], snapshot)
+        capture_logs([*command, "proxy"], snapshot, max_snapshot_bytes)
         snapshot.seek(0)
         counts, latest = import_snapshot(database, snapshot, site, days)
     if latest is not None:
@@ -196,6 +196,8 @@ def main():
     parser.add_argument("--site", required=True)
     parser.add_argument("--compose-file", action="append", default=[])
     parser.add_argument("--interval", type=int, help="repeat every N seconds (default: collect once)")
+    parser.add_argument("--max-snapshot-mib", type=int, default=MAX_SNAPSHOT_BYTES // (1024 * 1024), metavar="MIB",
+                        help="maximum temporary capture size in MiB (1–1024; default: 64)")
     parser.add_argument("--alert-cooldown", type=int, metavar="SECONDS",
                         help="emit local warnings at most once per site per SECONDS")
     add_retention_option(parser)
@@ -205,6 +207,8 @@ def main():
         parser.error("--site must contain 1–64 ASCII letters, digits, underscores or hyphens")
     if args.interval is not None and args.interval < 1:
         parser.error("--interval must be at least one second")
+    if not 1 <= args.max_snapshot_mib <= 1024:
+        parser.error("--max-snapshot-mib must be between 1 and 1024")
     if args.alert_cooldown is not None and not 1 <= args.alert_cooldown <= sys.maxsize:
         parser.error("--alert-cooldown must be a positive number of seconds")
     compose = ["docker", "compose"]
@@ -216,7 +220,8 @@ def main():
             try:
                 with closing(sqlite3.connect(args.database)) as database:
                     try:
-                        counts = collect(database, args.site, compose, days)
+                        counts = collect(database, args.site, compose, days,
+                                         max_snapshot_bytes=args.max_snapshot_mib * 1024 * 1024)
                     except (OSError, RuntimeError, sqlite3.Error):
                         database.rollback()
                         try:
