@@ -33,6 +33,11 @@ final class AccessEvents
         if (!in_array($export, ['', 'csv', 'json'], true)) {
             return response(__('Formato de exportación inválido.'), 400);
         }
+        $pageValue = $request->query->all()['page'] ?? '1';
+        if (!is_string($pageValue) || !preg_match('/\A[1-9][0-9]{0,5}\z/', $pageValue)) {
+            return response(__('Página inválida.'), 400);
+        }
+        $page = (int) $pageValue;
 
         $conditions = [];
         $values = [];
@@ -96,7 +101,7 @@ final class AccessEvents
                 GROUP BY site, client_ip, window_start
                 ORDER BY window_start DESC, accesses DESC, site, client_ip";
             }
-            $query = $database->prepare($sql.($export === '' ? ' LIMIT 101' : ''));
+            $query = $database->prepare($sql.($export === '' ? ' LIMIT 101 OFFSET '.(($page - 1) * 100) : ''));
             $query->execute($values);
             if ($export !== '') {
                 return $this->export($query, $export, $window);
@@ -111,6 +116,7 @@ final class AccessEvents
             'filters' => $filters,
             'events' => array_slice($events, 0, 100),
             'limited' => count($events) > 100,
+            'page' => $page,
             'services' => $services,
             'window' => $window,
         ]);

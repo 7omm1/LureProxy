@@ -106,7 +106,7 @@ export LUREPROXY_PANEL_PASSWORD
 php -S 127.0.0.1:8090 -t panel/public
 ```
 
-Open `http://127.0.0.1:8090` and sign in as `lureproxy`. Filter up to 100 recent accesses by UTC day, site, path, connection IP, rule and action. The panel groups accesses and blocks by site, connection IP and UTC window start in 5, 15 or 60 minute windows, applying the same filters and showing up to 100 groups. A blank date uses the current UTC day.
+Open `http://127.0.0.1:8090` and sign in as `lureproxy`. Filter accesses by UTC day, site, path, connection IP, rule and action. The panel groups accesses and blocks by site, connection IP and UTC window start in 5, 15 or 60 minute windows, applying the same filters. A blank date uses the current UTC day. Both views show 100 results per page; navigation preserves filters. New or deleted events can shift results between pages while browsing.
 
 **Descargar CSV** and **Descargar JSON** export all matching accesses or groups, including rows beyond the visible 100. CSV prefixes cells that might be interpreted as formulas with an apostrophe; use JSON for original text values.
 

@@ -70,7 +70,7 @@
         </p>
         @if ($window)
             <section class="results" aria-label="Accesos agrupados">
-                <p class="summary">{{ count($events) }} grupos{{ $limited ? ' más recientes de los resultados' : '' }}</p>
+                <p class="summary">{{ count($events) }} grupos</p>
                 @if ($events)
                     <div class="table-scroll" tabindex="0" role="region" aria-label="Tabla de accesos agrupados">
                         <table>
@@ -96,7 +96,7 @@
             </section>
         @else
         <section class="results" aria-label="Resultados de acceso">
-            <p class="summary">{{ count($events) }} accesos{{ $limited ? ' más recientes de los resultados' : '' }}</p>
+            <p class="summary">{{ count($events) }} accesos</p>
             @if ($events)
                 <div class="table-scroll" tabindex="0" role="region" aria-label="Tabla de accesos">
                     <table>
@@ -124,6 +124,15 @@
             @endif
         </section>
         @endif
+        <nav class="actions" aria-label="Páginas de resultados">
+            @if ($page > 1)
+                <a href="/?{{ http_build_query($filters + ['page' => $page - 1]) }}">Anterior</a>
+            @endif
+            <span>Página {{ $page }}</span>
+            @if ($limited && $page < 999999)
+                <a href="/?{{ http_build_query($filters + ['page' => $page + 1]) }}">Siguiente</a>
+            @endif
+        </nav>
     </main>
 </body>
 </html>

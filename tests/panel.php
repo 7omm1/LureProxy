@@ -57,6 +57,10 @@ try {
     expect($request('/', $password, '192.0.2.10')->getStatusCode() === 403, 'An external client was accepted');
     expect($request('/?day=2026-02-31', $password)->getStatusCode() === 400, 'An invalid date was accepted');
     expect($request('/?path%5B%5D=one', $password)->getStatusCode() === 400, 'An array filter was accepted');
+    foreach (['0', '-1', '01', '1000000', 'x', '%5B%5D'] as $page) {
+        $parameter = $page === '%5B%5D' ? 'page%5B%5D=1' : 'page='.$page;
+        expect($request('/?'.$parameter, $password)->getStatusCode() === 400, 'An invalid page was accepted');
+    }
 
     $response = $request('/', $password);
     expect($response->getStatusCode() === 200, 'The events view did not render: '.$response->getStatusCode());
@@ -247,8 +251,20 @@ try {
     for ($index = 0; $index < 105; $index++) {
         $insert->execute(['export-'.$index, '2026-12-13T15:00:00.000000000Z', '-local',
             '192.0.2.10', 'GET', '/test,"value"', 403, '-rule']);
+        $insert->execute(['group-'.$index, '2026-12-13T15:00:00.000000000Z', 'groups',
+            '192.0.2.'.($index + 1), 'GET', '/group', 200, null]);
     }
     $insert = $db = null;
+    $firstPage = $request('/?site=-local', $password)->getContent();
+    $secondPage = $request('/?site=-local&page=2', $password)->getContent();
+    expect(str_contains($firstPage, '100 accesos') && str_contains($firstPage, 'Siguiente'), 'The first page is missing results or navigation');
+    expect(str_contains($secondPage, '5 accesos') && str_contains($secondPage, 'Anterior')
+        && !str_contains($secondPage, 'Siguiente') && str_contains($secondPage, 'site=-local'), 'The second page did not preserve filters or boundaries');
+    expect(count(json_decode($download($request('/?site=-local&page=2&export=json', $password)), true, flags: JSON_THROW_ON_ERROR)) === 105,
+        'Export incorrectly respected the page limit');
+    $groupPage = $request('/?day=2026-12-13&site=groups&window=5&page=2', $password)->getContent();
+    expect(str_contains($groupPage, '5 grupos') && str_contains($groupPage, 'Anterior')
+        && !str_contains($groupPage, 'Siguiente') && str_contains($groupPage, 'window=5'), 'Grouped pagination failed');
     $csv = $download($request('/?site=-local&export=csv', $password));
     $csvRows = explode("\r\n", rtrim($csv, "\r\n"));
     expect(count($csvRows) === 106, 'CSV omitted rows beyond the panel display limit');
