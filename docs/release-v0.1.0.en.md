@@ -18,6 +18,8 @@ The [CI run for commit `5be2ddc`](https://github.com/7omm1/LureProxy/actions/run
 
 The [CI run for commit `b38f394`](https://github.com/7omm1/LureProxy/actions/runs/50733799922) passed. On December 21, 2026, panel dependencies were installed from a clean archive of that commit with `pdo_sqlite` enabled; the Composer audit, Python and panel tests, smoke test, origin compatibility, log rotation, and reload with rollback, expiration and recovery passed. During the collector outage in the rotation test, 603 requests were served: 34 were recovered and 569 had already rotated out, with no duplicates. These checks do not cover the complete README walkthrough or the final commit.
 
+The [CI run for commit `0e53872`](https://github.com/7omm1/LureProxy/actions/runs/50735323412) passed. On December 21, 2026, the main README walkthrough was checked from a clean archive of that commit with isolated ports and Compose project: HTTPS verified the local CA, the origin and a decoy responded, three accesses were imported, and the panel installed with Composer and `pdo_sqlite` returned 401 without credentials and 200 with them. Not every README option was tested; verification remains to be repeated for the final commit.
+
 The [CI run for commit `7edd13a`](https://github.com/7omm1/LureProxy/actions/runs/49446204394) passed, but does not verify subsequent changes. See [progress](seguimiento.en.md) for tests and their limitations.
 
 The [run for commit `94811ac`](https://github.com/7omm1/LureProxy/actions/runs/50503717182) failed because a pinned BusyBox revision was no longer available, panel dependencies had security advisories, and packages in the origin image had vulnerabilities. The subsequent commit updated those dependencies.
