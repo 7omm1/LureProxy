@@ -14,6 +14,8 @@ This document is a draft for preparing the first release. The proposed version i
 - [ ] Review the [image security analysis](analisis-imagenes.en.md), particularly maintenance of the custom Caddy build and the unreleased `smallstep/certificates` commit.
 - [ ] Review these notes and limitations against the final commit; create the tag and release only after the checks are complete.
 
+The [CI run for commit `4b56888`](https://github.com/7omm1/LureProxy/actions/runs/50736802931) passed all four jobs, including the Composer audit and both image scans, and published the Caddy and Python SBOMs. On December 21, 2026, the smoke test and main README walkthrough passed from a clean archive of that commit using isolated ports and a Compose project: panel dependencies were installed with `pdo_sqlite` enabled, HTTPS validated the local CA, the origin and a decoy responded, two accesses were imported, and the panel returned 401 without credentials and 200 with them. Not every README option was tested; checks must apply to the final commit.
+
 The [CI run for commit `5be2ddc`](https://github.com/7omm1/LureProxy/actions/runs/50576798492) passed and published the `sbom-caddy.spdx.json` and `sbom-python.spdx.json` artifacts. On December 21, 2026, the Python unit tests, panel tests with `pdo_sqlite` enabled, and Docker smoke test also passed in the working tree. These results apply to that commit and do not replace a clean installation or CI for the commit ultimately tagged.
 
 The [CI run for commit `b38f394`](https://github.com/7omm1/LureProxy/actions/runs/50733799922) passed. On December 21, 2026, panel dependencies were installed from a clean archive of that commit with `pdo_sqlite` enabled; the Composer audit, Python and panel tests, smoke test, origin compatibility, log rotation, and reload with rollback, expiration and recovery passed. During the collector outage in the rotation test, 603 requests were served: 34 were recovered and 569 had already rotated out, with no duplicates. These checks do not cover the complete README walkthrough or the final commit.
@@ -36,7 +38,7 @@ The [CI run for commit `7041834`](https://github.com/7omm1/LureProxy/actions/run
 
 The [CI run for commit `710e14e`](https://github.com/7omm1/LureProxy/actions/runs/50511093416) passed all four jobs and published both image SBOMs. GitHub reported Node.js 20 deprecation warnings for some actions. This run does not verify later changes or replace a clean installation of the final commit.
 
-On December 19, 2026, a test message was sent from `lureproxy.contact@gmail.com` to the same address and confirmed in the inbox. Receipt from an external address and active monitoring of the mailbox still need confirmation.
+On December 19, 2026, a test message was sent from `lureproxy.contact@gmail.com` to the same address and confirmed in the inbox. The owner confirmed that someone will monitor the mailbox; receipt from an external address has not yet been tested.
 
 On the same day, the repository was confirmed to be private; the private vulnerability reporting API returned 404 and did not confirm its status. [GitHub's documentation](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/configure-vulnerability-reporting/configure-for-a-repository) describes enabling this feature for public repositories.
 
