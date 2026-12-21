@@ -10,7 +10,8 @@ La [versión preliminar v0.1.0](https://github.com/7omm1/LureProxy/releases/tag/
 - [x] Ejecutar el flujo de CI sobre ese commit y comprobar que pasan las pruebas, la auditoría de Composer y los análisis de ambas imágenes. Conservar o enlazar los SBOM generados por esa ejecución.
 - [x] Repetir la instalación y las instrucciones principales del README desde una copia limpia, incluidos los requisitos del panel.
 - [x] Documentar una dirección de contacto privado en [SECURITY.md](../SECURITY.md) y [SECURITY.es.md](../SECURITY.es.md).
-- [ ] Confirmar que el buzón de contacto recibe mensajes y se revisa. Una vez público el repositorio, habilitar los reportes privados de GitHub y añadir el enlace confirmado en ambas políticas.
+- [x] Confirmar que el buzón de contacto recibe mensajes desde una dirección externa; el responsable confirmó que habrá alguien revisándolo.
+- [ ] Probar la respuesta al remitente y confirmar la frecuencia de revisión del buzón. Una vez público el repositorio, habilitar los reportes privados de GitHub y añadir el enlace confirmado en ambas políticas.
 - [ ] Revisar el [análisis de imágenes](analisis-imagenes.md), en particular el mantenimiento de la compilación propia de Caddy y sus dependencias fijadas.
 - [ ] Completar las comprobaciones pendientes y revisar las notas y limitaciones de la versión publicada.
 
@@ -42,7 +43,9 @@ La [ejecución de CI del commit `7041834`](https://github.com/7omm1/LureProxy/ac
 
 La [ejecución de CI del commit `710e14e`](https://github.com/7omm1/LureProxy/actions/runs/50511093416) pasó los cuatro trabajos y publicó los SBOM de ambas imágenes. GitHub mostró avisos de obsolescencia de Node.js 20 para algunas acciones. Esta ejecución tampoco verifica los cambios posteriores ni sustituye la instalación limpia del commit definitivo.
 
-El 19 de diciembre de 2026 se envió un mensaje de prueba desde `lureproxy.contact@gmail.com` a esa misma dirección y se confirmó su presencia en la bandeja de entrada. El responsable confirmó que habrá alguien revisando el buzón; la recepción desde una dirección externa sigue sin probarse.
+El 19 de diciembre de 2026 se envió un mensaje de prueba desde `lureproxy.contact@gmail.com` a esa misma dirección y se confirmó su presencia en la bandeja de entrada. Posteriormente, el responsable confirmó que también recibió un mensaje enviado desde una dirección externa y que habrá alguien revisando el buzón. La respuesta al remitente aún no se ha verificado.
+
+Procedimiento propuesto: la persona responsable revisará periódicamente la bandeja de entrada y el correo no deseado, acusará recibo de los informes y dará seguimiento a los mensajes de seguridad. Falta confirmar la frecuencia de revisión y comprobar que una respuesta llega al remitente.
 
 El mismo día se confirmó que el repositorio era privado; la API de reportes privados devolvió 404 y no confirmó su estado. La [documentación de GitHub](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/configure-vulnerability-reporting/configure-for-a-repository) describe la habilitación de esta función para repositorios públicos.
 
