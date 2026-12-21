@@ -12,7 +12,7 @@ La [versión preliminar v0.1.0](https://github.com/7omm1/LureProxy/releases/tag/
 - [x] Documentar una dirección de contacto privado en [SECURITY.md](../SECURITY.md) y [SECURITY.es.md](../SECURITY.es.md).
 - [x] Confirmar que el buzón de contacto recibe mensajes desde una dirección externa; el responsable confirmó que habrá alguien revisándolo.
 - [ ] Probar la respuesta al remitente. Una vez público el repositorio, habilitar los reportes privados de GitHub y añadir el enlace confirmado en ambas políticas.
-- [ ] Revisar el [análisis de imágenes](analisis-imagenes.md), en particular el mantenimiento de la compilación propia de Caddy y sus dependencias fijadas.
+- [x] Revisar el [análisis de imágenes](analisis-imagenes.md), en particular el mantenimiento de la compilación propia de Caddy y sus dependencias fijadas.
 - [ ] Completar las comprobaciones pendientes y revisar las notas y limitaciones de la versión publicada.
 
 La [ejecución de CI de `36a72ea` en main](https://github.com/7omm1/LureProxy/actions/runs/50823526547) pasó y generó los SBOM. La [ejecución de la etiqueta](https://github.com/7omm1/LureProxy/actions/runs/50825780804) falló al intentar adjuntarlos automáticamente al release; los SBOM están adjuntos a la versión y el ajuste posterior `fe9c35b` desactiva esa operación. Su [CI](https://github.com/7omm1/LureProxy/actions/runs/50843383440) pasó.

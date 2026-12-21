@@ -12,7 +12,7 @@ The [v0.1.0 prerelease](https://github.com/7omm1/LureProxy/releases/tag/v0.1.0) 
 - [x] Document a private contact address in [SECURITY.md](../SECURITY.md) and [SECURITY.es.md](../SECURITY.es.md).
 - [x] Confirm that the contact mailbox receives messages from an external address; the owner confirmed that someone will monitor it.
 - [ ] Test the reply to the sender. Once the repository is public, enable GitHub private vulnerability reporting and add the confirmed reporting link to both policies.
-- [ ] Review the [image security analysis](analisis-imagenes.en.md), particularly maintenance of the custom Caddy build and its pinned dependencies.
+- [x] Review the [image security analysis](analisis-imagenes.en.md), particularly maintenance of the custom Caddy build and its pinned dependencies.
 - [ ] Complete the outstanding checks and review the published release notes and limitations.
 
 The [CI run for `36a72ea` on main](https://github.com/7omm1/LureProxy/actions/runs/50823526547) passed and generated the SBOMs. The [tag run](https://github.com/7omm1/LureProxy/actions/runs/50825780804) failed while attempting to attach them automatically to the release; the SBOMs are attached to the release and the subsequent change `fe9c35b` disables that operation. Its [CI](https://github.com/7omm1/LureProxy/actions/runs/50843383440) passed.
