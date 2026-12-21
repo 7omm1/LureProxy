@@ -60,6 +60,7 @@ jobs:
           image: ${{ matrix.image }}
           artifact-name: sbom-${{ matrix.name }}.spdx.json
           format: spdx-json
+          upload-release-assets: false
       - name: Scan image for vulnerabilities
         uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
         with:
