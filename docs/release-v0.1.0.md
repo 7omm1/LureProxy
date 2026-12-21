@@ -11,9 +11,10 @@ La [versión preliminar v0.1.0](https://github.com/7omm1/LureProxy/releases/tag/
 - [x] Repetir la instalación y las instrucciones principales del README desde una copia limpia, incluidos los requisitos del panel.
 - [x] Documentar una dirección de contacto privado en [SECURITY.md](../SECURITY.md) y [SECURITY.es.md](../SECURITY.es.md).
 - [x] Confirmar que el buzón de contacto recibe mensajes desde una dirección externa; el responsable confirmó que habrá alguien revisándolo.
-- [ ] Probar la respuesta al remitente. Una vez público el repositorio, habilitar los reportes privados de GitHub y añadir el enlace confirmado en ambas políticas.
+- [x] Probar la respuesta al remitente: el responsable confirmó que llegó.
+- [ ] Una vez público el repositorio, habilitar los reportes privados de GitHub y añadir el enlace confirmado en ambas políticas.
 - [x] Revisar el [análisis de imágenes](analisis-imagenes.md), en particular el mantenimiento de la compilación propia de Caddy y sus dependencias fijadas.
-- [ ] Completar las comprobaciones pendientes y revisar las notas y limitaciones de la versión publicada.
+- [x] Revisar las notas y limitaciones de la versión publicada frente al commit etiquetado.
 
 La [ejecución de CI de `36a72ea` en main](https://github.com/7omm1/LureProxy/actions/runs/50823526547) pasó y generó los SBOM. La [ejecución de la etiqueta](https://github.com/7omm1/LureProxy/actions/runs/50825780804) falló al intentar adjuntarlos automáticamente al release; los SBOM están adjuntos a la versión y el ajuste posterior `fe9c35b` desactiva esa operación. Su [CI](https://github.com/7omm1/LureProxy/actions/runs/50843383440) pasó.
 
@@ -43,9 +44,13 @@ La [ejecución de CI del commit `7041834`](https://github.com/7omm1/LureProxy/ac
 
 La [ejecución de CI del commit `710e14e`](https://github.com/7omm1/LureProxy/actions/runs/50511093416) pasó los cuatro trabajos y publicó los SBOM de ambas imágenes. GitHub mostró avisos de obsolescencia de Node.js 20 para algunas acciones. Esta ejecución tampoco verifica los cambios posteriores ni sustituye la instalación limpia del commit definitivo.
 
-El 19 de diciembre de 2026 se envió un mensaje de prueba desde `lureproxy.contact@gmail.com` a esa misma dirección y se confirmó su presencia en la bandeja de entrada. Posteriormente, el responsable confirmó que también recibió un mensaje enviado desde una dirección externa y que habrá alguien revisando el buzón. La respuesta al remitente aún no se ha verificado.
+El 19 de diciembre de 2026 se envió un mensaje de prueba desde `lureproxy.contact@gmail.com` a esa misma dirección y se confirmó su presencia en la bandeja de entrada. Posteriormente, el responsable confirmó que recibió un mensaje enviado desde una dirección externa, que la respuesta llegó al remitente y que habrá alguien revisando el buzón.
 
-La política de seguridad establece como objetivos revisar el buzón y correo no deseado al menos semanalmente y acusar recibo de informes de seguridad en cinco días hábiles. Falta comprobar que una respuesta llega al remitente.
+La política de seguridad establece como objetivos revisar el buzón y correo no deseado al menos semanalmente y acusar recibo de informes de seguridad en cinco días hábiles.
+
+El 21 de diciembre de 2026 se revisaron las notas publicadas frente al README, el modelo de amenazas y las comprobaciones del commit `36a72ea`. Describen las funciones principales y advierten del alcance local, la ausencia de protección para despliegue público, los límites de la IP observada y la posible pérdida de eventos. No se identificaron cambios necesarios en las notas; la etiqueta conserva el contenido publicado.
+
+Ese mismo día GitHub confirmó que el repositorio seguía siendo privado; tanto la consulta como el intento de habilitar los reportes privados devolvieron HTTP 404. Esto no confirma su estado ni la causa del error. El correo sigue siendo el canal documentado; al hacer público el repositorio se deberá habilitar y verificar el canal de GitHub antes de enlazarlo.
 
 El mismo día se confirmó que el repositorio era privado; la API de reportes privados devolvió 404 y no confirmó su estado. La [documentación de GitHub](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/configure-vulnerability-reporting/configure-for-a-repository) describe la habilitación de esta función para repositorios públicos.
 

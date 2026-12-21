@@ -11,9 +11,10 @@ The [v0.1.0 prerelease](https://github.com/7omm1/LureProxy/releases/tag/v0.1.0) 
 - [x] Repeat installation and the main README instructions from a clean checkout, including the panel requirements.
 - [x] Document a private contact address in [SECURITY.md](../SECURITY.md) and [SECURITY.es.md](../SECURITY.es.md).
 - [x] Confirm that the contact mailbox receives messages from an external address; the owner confirmed that someone will monitor it.
-- [ ] Test the reply to the sender. Once the repository is public, enable GitHub private vulnerability reporting and add the confirmed reporting link to both policies.
+- [x] Test the reply to the sender: the owner confirmed delivery.
+- [ ] Once the repository is public, enable GitHub private vulnerability reporting and add the confirmed reporting link to both policies.
 - [x] Review the [image security analysis](analisis-imagenes.en.md), particularly maintenance of the custom Caddy build and its pinned dependencies.
-- [ ] Complete the outstanding checks and review the published release notes and limitations.
+- [x] Review the published release notes and limitations against the tagged commit.
 
 The [CI run for `36a72ea` on main](https://github.com/7omm1/LureProxy/actions/runs/50823526547) passed and generated the SBOMs. The [tag run](https://github.com/7omm1/LureProxy/actions/runs/50825780804) failed while attempting to attach them automatically to the release; the SBOMs are attached to the release and the subsequent change `fe9c35b` disables that operation. Its [CI](https://github.com/7omm1/LureProxy/actions/runs/50843383440) passed.
 
@@ -43,9 +44,13 @@ The [CI run for commit `7041834`](https://github.com/7omm1/LureProxy/actions/run
 
 The [CI run for commit `710e14e`](https://github.com/7omm1/LureProxy/actions/runs/50511093416) passed all four jobs and published both image SBOMs. GitHub reported Node.js 20 deprecation warnings for some actions. This run does not verify later changes or replace a clean installation of the final commit.
 
-On December 19, 2026, a test message was sent from `lureproxy.contact@gmail.com` to the same address and confirmed in the inbox. The owner subsequently confirmed receipt of a message sent from an external address and that someone will monitor the mailbox. A reply to the sender has not yet been verified.
+On December 19, 2026, a test message was sent from `lureproxy.contact@gmail.com` to the same address and confirmed in the inbox. The owner subsequently confirmed receipt of a message sent from an external address, delivery of the reply to the sender, and that someone will monitor the mailbox.
 
-The security policy sets operational goals to check the mailbox and spam folder at least weekly and acknowledge security reports within five business days. Delivery of a reply to the sender remains to be confirmed.
+The security policy sets operational goals to check the mailbox and spam folder at least weekly and acknowledge security reports within five business days.
+
+On December 21, 2026, the published notes were reviewed against the README, threat model and checks for commit `36a72ea`. They describe the main features and warn about the local scope, lack of public deployment protection, limits of the observed IP and possible event loss. No changes to the notes were identified; the tag retains the published content.
+
+On the same day GitHub confirmed that the repository remained private; both the private reporting query and the attempt to enable it returned HTTP 404. This does not confirm its status or the cause of the error. Email remains the documented channel; if the repository is made public, GitHub reporting should be enabled and verified before linking it.
 
 On the same day, the repository was confirmed to be private; the private vulnerability reporting API returned 404 and did not confirm its status. [GitHub's documentation](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/configure-vulnerability-reporting/configure-for-a-repository) describes enabling this feature for public repositories.
 
