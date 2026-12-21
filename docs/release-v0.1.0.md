@@ -14,6 +14,8 @@ Este documento es un borrador para preparar el primer release. La versión propu
 - [ ] Revisar el [análisis de imágenes](analisis-imagenes.md), en particular el mantenimiento de la compilación propia de Caddy y el commit no estable de `smallstep/certificates`.
 - [ ] Revisar estas notas y sus limitaciones contra el commit definitivo; crear la etiqueta y el release solo después de completar las comprobaciones.
 
+La [ejecución de CI del commit `5be2ddc`](https://github.com/7omm1/LureProxy/actions/runs/50576798492) terminó correctamente y publicó los artefactos `sbom-caddy.spdx.json` y `sbom-python.spdx.json`. El 21 de diciembre de 2026 también pasaron en el árbol de trabajo las pruebas unitarias de Python, las del panel con `pdo_sqlite` habilitado y la integración básica con Docker. Estos resultados corresponden a ese commit y no sustituyen la instalación limpia ni el CI del commit que finalmente reciba la etiqueta.
+
 La [ejecución de CI del commit `7edd13a`](https://github.com/7omm1/LureProxy/actions/runs/49446204394) pasó, pero no verifica los cambios posteriores a ese commit. El [seguimiento](seguimiento.md) recoge las pruebas y sus límites.
 
 La [ejecución del commit `94811ac`](https://github.com/7omm1/LureProxy/actions/runs/50503717182) falló por una revisión de BusyBox que ya no estaba disponible, avisos en dependencias del panel y vulnerabilidades en paquetes de la imagen del origen. El commit posterior actualizó esas dependencias.
