@@ -2,17 +2,17 @@
 
 [English](release-v0.1.0.en.md)
 
-Este documento es un borrador para preparar el primer release. La versión propuesta es experimental y se limita a pruebas locales con datos ficticios. No está preparada para producción ni para exponerse a Internet.
+La [versión preliminar v0.1.0](https://github.com/7omm1/LureProxy/releases/tag/v0.1.0) ya está publicada sobre el commit `36a72ea`. Es experimental y se limita a pruebas locales con datos ficticios. No está preparada para producción ni para exponerse a Internet. Las comprobaciones siguientes conservan el estado de la preparación y los aspectos aún pendientes; no implican que se hayan completado antes de publicar.
 
-## Comprobaciones antes de publicar
+## Comprobaciones de la versión
 
-- [ ] Revisar los cambios finales y confirmar el commit que llevará la etiqueta `v0.1.0`.
+- [x] Confirmar el commit de la etiqueta `v0.1.0`: `36a72ea`.
 - [ ] Ejecutar el flujo de CI sobre ese commit y comprobar que pasan las pruebas, la auditoría de Composer y los análisis de ambas imágenes. Conservar o enlazar los SBOM generados por esa ejecución.
 - [ ] Repetir la instalación y las instrucciones principales del README desde una copia limpia, incluidos los requisitos del panel.
 - [x] Documentar una dirección de contacto privado en [SECURITY.md](../SECURITY.md) y [SECURITY.es.md](../SECURITY.es.md).
 - [ ] Confirmar que el buzón de contacto recibe mensajes y se revisa. Una vez público el repositorio, habilitar los reportes privados de GitHub y añadir el enlace confirmado en ambas políticas.
 - [ ] Revisar el [análisis de imágenes](analisis-imagenes.md), en particular el mantenimiento de la compilación propia de Caddy y sus dependencias fijadas.
-- [ ] Revisar estas notas y sus limitaciones contra el commit definitivo; crear la etiqueta y el release solo después de completar las comprobaciones.
+- [ ] Completar las comprobaciones pendientes y revisar las notas y limitaciones de la versión publicada.
 
 La [ejecución de CI del commit `4b56888`](https://github.com/7omm1/LureProxy/actions/runs/50736802931) pasó los cuatro trabajos, incluida la auditoría de Composer y el análisis de ambas imágenes, y publicó los SBOM de Caddy y Python. El 21 de diciembre de 2026, desde un archivo limpio de ese commit, pasaron la integración básica y el recorrido principal del README con puertos y proyecto Compose aislados: se instalaron las dependencias del panel con `pdo_sqlite` habilitado, HTTPS validó la CA local, respondieron el origen y un señuelo, se importaron dos accesos y el panel devolvió 401 sin credenciales y 200 con ellas. No se probaron todas las opciones del README; las comprobaciones deben corresponder al commit definitivo.
 
