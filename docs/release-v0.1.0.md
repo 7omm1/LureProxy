@@ -7,12 +7,16 @@ La [versión preliminar v0.1.0](https://github.com/7omm1/LureProxy/releases/tag/
 ## Comprobaciones de la versión
 
 - [x] Confirmar el commit de la etiqueta `v0.1.0`: `36a72ea`.
-- [ ] Ejecutar el flujo de CI sobre ese commit y comprobar que pasan las pruebas, la auditoría de Composer y los análisis de ambas imágenes. Conservar o enlazar los SBOM generados por esa ejecución.
-- [ ] Repetir la instalación y las instrucciones principales del README desde una copia limpia, incluidos los requisitos del panel.
+- [x] Ejecutar el flujo de CI sobre ese commit y comprobar que pasan las pruebas, la auditoría de Composer y los análisis de ambas imágenes. Conservar o enlazar los SBOM generados por esa ejecución.
+- [x] Repetir la instalación y las instrucciones principales del README desde una copia limpia, incluidos los requisitos del panel.
 - [x] Documentar una dirección de contacto privado en [SECURITY.md](../SECURITY.md) y [SECURITY.es.md](../SECURITY.es.md).
 - [ ] Confirmar que el buzón de contacto recibe mensajes y se revisa. Una vez público el repositorio, habilitar los reportes privados de GitHub y añadir el enlace confirmado en ambas políticas.
 - [ ] Revisar el [análisis de imágenes](analisis-imagenes.md), en particular el mantenimiento de la compilación propia de Caddy y sus dependencias fijadas.
 - [ ] Completar las comprobaciones pendientes y revisar las notas y limitaciones de la versión publicada.
+
+La [ejecución de CI de `36a72ea` en main](https://github.com/7omm1/LureProxy/actions/runs/50823526547) pasó y generó los SBOM. La [ejecución de la etiqueta](https://github.com/7omm1/LureProxy/actions/runs/50825780804) falló al intentar adjuntarlos automáticamente al release; los SBOM están adjuntos a la versión y el ajuste posterior `fe9c35b` desactiva esa operación. Su [CI](https://github.com/7omm1/LureProxy/actions/runs/50843383440) pasó.
+
+El 21 de diciembre de 2026, desde un archivo limpio de `36a72ea`, pasaron las 10 pruebas unitarias de Python, las pruebas del panel y la integración básica. Se instalaron las dependencias con Composer y `pdo_sqlite` habilitado; con un proyecto Compose y puertos aislados, HTTPS validó la CA local, respondieron el origen y un señuelo, se importaron dos accesos y el panel devolvió 401 sin credenciales y 200 con ellas. No se probaron todas las opciones del README.
 
 La [ejecución de CI del commit `4b56888`](https://github.com/7omm1/LureProxy/actions/runs/50736802931) pasó los cuatro trabajos, incluida la auditoría de Composer y el análisis de ambas imágenes, y publicó los SBOM de Caddy y Python. El 21 de diciembre de 2026, desde un archivo limpio de ese commit, pasaron la integración básica y el recorrido principal del README con puertos y proyecto Compose aislados: se instalaron las dependencias del panel con `pdo_sqlite` habilitado, HTTPS validó la CA local, respondieron el origen y un señuelo, se importaron dos accesos y el panel devolvió 401 sin credenciales y 200 con ellas. No se probaron todas las opciones del README; las comprobaciones deben corresponder al commit definitivo.
 
