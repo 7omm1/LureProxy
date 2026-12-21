@@ -11,7 +11,7 @@ Este documento es un borrador para preparar el primer release. La versión propu
 - [ ] Repetir la instalación y las instrucciones principales del README desde una copia limpia, incluidos los requisitos del panel.
 - [x] Documentar una dirección de contacto privado en [SECURITY.md](../SECURITY.md) y [SECURITY.es.md](../SECURITY.es.md).
 - [ ] Confirmar que el buzón de contacto recibe mensajes y se revisa. Una vez público el repositorio, habilitar los reportes privados de GitHub y añadir el enlace confirmado en ambas políticas.
-- [ ] Revisar el [análisis de imágenes](analisis-imagenes.md), en particular el mantenimiento de la compilación propia de Caddy y el commit no estable de `smallstep/certificates`.
+- [ ] Revisar el [análisis de imágenes](analisis-imagenes.md), en particular el mantenimiento de la compilación propia de Caddy y sus dependencias fijadas.
 - [ ] Revisar estas notas y sus limitaciones contra el commit definitivo; crear la etiqueta y el release solo después de completar las comprobaciones.
 
 La [ejecución de CI del commit `4b56888`](https://github.com/7omm1/LureProxy/actions/runs/50736802931) pasó los cuatro trabajos, incluida la auditoría de Composer y el análisis de ambas imágenes, y publicó los SBOM de Caddy y Python. El 21 de diciembre de 2026, desde un archivo limpio de ese commit, pasaron la integración básica y el recorrido principal del README con puertos y proyecto Compose aislados: se instalaron las dependencias del panel con `pdo_sqlite` habilitado, HTTPS validó la CA local, respondieron el origen y un señuelo, se importaron dos accesos y el panel devolvió 401 sin credenciales y 200 con ellas. No se probaron todas las opciones del README; las comprobaciones deben corresponder al commit definitivo.

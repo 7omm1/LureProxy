@@ -15,7 +15,7 @@ docker compose up -d
 
 The proxy listens on `127.0.0.1:8443` and serves `/admin-old`, `/backup.zip`, and `/.env` as decoys. Other paths reach the sample origin, which does not publish a port. Caddy uses a local certificate authority; follow the HTTPS instructions below before using clients. Stop the instance with `docker compose down`.
 
-The images are built from digest-pinned base images and include version-pinned Alpine security updates. Those package versions must remain available in the Alpine repositories for the images to build. The Caddy build includes pinned dependency updates; one PKI dependency currently uses a pinned commit before an official stable release. See the [image security investigation](docs/analisis-imagenes.en.md) for the trade-offs and upgrade work.
+The images are built from digest-pinned base images and include version-pinned Alpine security updates. Those package versions must remain available in the Alpine repositories for the images to build. The Caddy build includes pinned dependency updates. See the [image security investigation](docs/analisis-imagenes.en.md) for the trade-offs and upgrade work.
 
 ## Events and panel
 

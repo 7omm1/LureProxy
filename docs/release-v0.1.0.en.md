@@ -11,7 +11,7 @@ This document is a draft for preparing the first release. The proposed version i
 - [ ] Repeat installation and the main README instructions from a clean checkout, including the panel requirements.
 - [x] Document a private contact address in [SECURITY.md](../SECURITY.md) and [SECURITY.es.md](../SECURITY.es.md).
 - [ ] Confirm that the contact mailbox receives messages and is monitored. Once the repository is public, enable GitHub private vulnerability reporting and add the confirmed reporting link to both policies.
-- [ ] Review the [image security analysis](analisis-imagenes.en.md), particularly maintenance of the custom Caddy build and the unreleased `smallstep/certificates` commit.
+- [ ] Review the [image security analysis](analisis-imagenes.en.md), particularly maintenance of the custom Caddy build and its pinned dependencies.
 - [ ] Review these notes and limitations against the final commit; create the tag and release only after the checks are complete.
 
 The [CI run for commit `4b56888`](https://github.com/7omm1/LureProxy/actions/runs/50736802931) passed all four jobs, including the Composer audit and both image scans, and published the Caddy and Python SBOMs. On December 21, 2026, the smoke test and main README walkthrough passed from a clean archive of that commit using isolated ports and a Compose project: panel dependencies were installed with `pdo_sqlite` enabled, HTTPS validated the local CA, the origin and a decoy responded, two accesses were imported, and the panel returned 401 without credentials and 200 with them. Not every README option was tested; checks must apply to the final commit.
