@@ -11,7 +11,7 @@ The [v0.1.0 prerelease](https://github.com/7omm1/LureProxy/releases/tag/v0.1.0) 
 - [x] Repeat installation and the main README instructions from a clean checkout, including the panel requirements.
 - [x] Document a private contact address in [SECURITY.md](../SECURITY.md) and [SECURITY.es.md](../SECURITY.es.md).
 - [x] Confirm that the contact mailbox receives messages from an external address; the owner confirmed that someone will monitor it.
-- [ ] Test the reply to the sender and confirm the mailbox review frequency. Once the repository is public, enable GitHub private vulnerability reporting and add the confirmed reporting link to both policies.
+- [ ] Test the reply to the sender. Once the repository is public, enable GitHub private vulnerability reporting and add the confirmed reporting link to both policies.
 - [ ] Review the [image security analysis](analisis-imagenes.en.md), particularly maintenance of the custom Caddy build and its pinned dependencies.
 - [ ] Complete the outstanding checks and review the published release notes and limitations.
 
@@ -45,7 +45,7 @@ The [CI run for commit `710e14e`](https://github.com/7omm1/LureProxy/actions/run
 
 On December 19, 2026, a test message was sent from `lureproxy.contact@gmail.com` to the same address and confirmed in the inbox. The owner subsequently confirmed receipt of a message sent from an external address and that someone will monitor the mailbox. A reply to the sender has not yet been verified.
 
-Proposed procedure: the person responsible will periodically check the inbox and spam folder, acknowledge reports and follow up on security messages. The review frequency and delivery of a reply to the sender remain to be confirmed.
+The security policy sets operational goals to check the mailbox and spam folder at least weekly and acknowledge security reports within five business days. Delivery of a reply to the sender remains to be confirmed.
 
 On the same day, the repository was confirmed to be private; the private vulnerability reporting API returned 404 and did not confirm its status. [GitHub's documentation](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/configure-vulnerability-reporting/configure-for-a-repository) describes enabling this feature for public repositories.
 

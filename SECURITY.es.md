@@ -8,6 +8,8 @@ LureProxy es un prototipo para pruebas locales y no está preparado para exposic
 
 No publiques vulnerabilidades explotables, credenciales ni datos personales en una incidencia pública. Escribe a [lureproxy.contact@gmail.com](mailto:lureproxy.contact@gmail.com) e incluye una descripción, la versión o commit afectado, pasos para reproducir el problema y su posible impacto. Usa datos ficticios y evita acceder a sistemas o información de terceros sin autorización.
 
+El responsable revisará el buzón y la carpeta de correo no deseado al menos una vez por semana. Se procurará acusar recibo de los informes de seguridad dentro de los cinco días hábiles siguientes a su recepción y mantener informado al remitente durante su evaluación. Estos son objetivos operativos, no plazos garantizados.
+
 El repositorio es privado y no se ha confirmado que el canal de reportes privados de GitHub esté habilitado. Una vez público, su responsable puede habilitar **Private vulnerability reporting** en la configuración de seguridad y añadir aquí el enlace al formulario.
 
 ## Alcance de soporte
