@@ -2,6 +2,8 @@
 
 [English](threat-model.en.md)
 
+Para los riesgos y controles aún pendientes del piloto público propuesto, consulta el [diseño de v0.2.0](diseno-piloto-v0.2.0.md).
+
 LureProxy es un prototipo local, no un WAF de producción. Sus activos incluyen la disponibilidad del origen, los registros, la base SQLite y la configuración. Las fronteras principales son cliente/proxy, proxy/origen y operador/panel. El panel requiere autenticación y acceso local; la base y el estado del publicador requieren protección en el host.
 
 | Riesgo | Medida y límite |

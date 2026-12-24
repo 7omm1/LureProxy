@@ -2,6 +2,8 @@
 
 [Español](threat-model.md)
 
+For the proposed public pilot's outstanding risks and controls, see the [v0.2.0 design](pilot-design-v0.2.0.en.md).
+
 LureProxy is a local prototype, not a production WAF. Assets include origin availability, logs, the SQLite database, and configuration. The main trust boundaries are client/proxy, proxy/origin, and operator/panel. The panel requires authentication and local access; the database and publisher state require host protection.
 
 | Risk | Mitigation and limits |

@@ -11,3 +11,4 @@
 - [Análisis de imágenes](analisis-imagenes.md) — hallazgos, medidas y mantenimiento pendiente de dependencias.
 - [Preparación de v0.1.0](release-v0.1.0.md) — comprobaciones pendientes y borrador de notas de versión.
 - [Alcance de v0.2.0](alcance-v0.2.0.md) — condiciones para un piloto público supervisado.
+- [Diseño del piloto](diseno-piloto-v0.2.0.md) — topología propuesta, riesgos y pruebas pendientes.
