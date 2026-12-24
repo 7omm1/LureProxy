@@ -10,3 +10,4 @@
 - [Decisión 0002](decisiones/0002-publicacion-bloqueos.md) — publicación y reversión de bloqueos.
 - [Análisis de imágenes](analisis-imagenes.md) — hallazgos, medidas y mantenimiento pendiente de dependencias.
 - [Preparación de v0.1.0](release-v0.1.0.md) — comprobaciones pendientes y borrador de notas de versión.
+- [Alcance de v0.2.0](alcance-v0.2.0.md) — condiciones para un piloto público supervisado.

@@ -10,3 +10,4 @@
 - [Decision 0002](decisiones/0002-publicacion-bloqueos.en.md) — publishing and rolling back blocks.
 - [Image security analysis](analisis-imagenes.en.md) — findings, mitigations and remaining dependency maintenance.
 - [Preparing v0.1.0](release-v0.1.0.en.md) — pending checks and draft release notes.
+- [v0.2.0 scope](scope-v0.2.0.en.md) — criteria for a supervised public pilot.
