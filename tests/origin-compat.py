@@ -6,6 +6,7 @@ from email.parser import BytesParser
 import hashlib
 from http.client import HTTPSConnection
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
 import socket
 import ssl
 import sys
@@ -32,7 +33,12 @@ class Origin(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
-        if self.path == "/session/start":
+        if self.path == "/forwarded-headers":
+            self.reply(200, json.dumps({
+                name: self.headers.get(name)
+                for name in ("X-Forwarded-For", "X-Forwarded-Host", "X-Forwarded-Proto")
+            }).encode())
+        elif self.path == "/session/start":
             self.reply(204, headers=[("Set-Cookie", COOKIE + "; Path=/; Secure; HttpOnly")])
         elif self.path == "/session/check":
             self.reply(200 if self.headers.get("Cookie") == COOKIE else 401)
@@ -86,6 +92,16 @@ def check(port):
         return response, received
 
     try:
+        _, received = request("GET", "/forwarded-headers", 200, headers={
+            "X-Forwarded-For": "203.0.113.123",
+            "X-Forwarded-Host": "spoofed.invalid",
+            "X-Forwarded-Proto": "http",
+        })
+        forwarded = json.loads(received)
+        assert forwarded["X-Forwarded-For"] and "203.0.113.123" not in forwarded["X-Forwarded-For"], forwarded
+        assert forwarded["X-Forwarded-Host"] == f"localhost:{port}", forwarded
+        assert forwarded["X-Forwarded-Proto"] == "https", forwarded
+
         request("GET", "/session/check", 401)
         response, _ = request("GET", "/session/start", 204)
         cookie = response.getheader("Set-Cookie")
