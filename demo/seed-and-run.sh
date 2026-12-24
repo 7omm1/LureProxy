@@ -8,7 +8,12 @@ if (( $# > 1 )) || [[ ! $port =~ ^[1-9][0-9]{0,4}$ ]] || (( port > 65535 )); the
     exit 2
 fi
 
-if ! command -v php >/dev/null || ! php -r 'exit(PHP_VERSION_ID >= 80401 && extension_loaded("pdo_sqlite") ? 0 : 1);'; then
+php_options=()
+if command -v php >/dev/null && ! php -r 'exit(extension_loaded("pdo_sqlite") ? 0 : 1);' && \
+    php -d extension=pdo_sqlite -r 'exit(extension_loaded("pdo_sqlite") ? 0 : 1);' 2>/dev/null; then
+    php_options=(-d extension=pdo_sqlite)
+fi
+if ! command -v php >/dev/null || ! php "${php_options[@]}" -r 'exit(PHP_VERSION_ID >= 80401 && extension_loaded("pdo_sqlite") ? 0 : 1);'; then
     printf 'The panel requires PHP 8.4.1 or later with pdo_sqlite enabled.\n' >&2
     exit 1
 fi
@@ -139,7 +144,7 @@ until [[ -f "$demo_dir/ready" ]]; do
 done
 
 unset PHP_CLI_SERVER_WORKERS
-php -S "127.0.0.1:$port" -t "$repo_root/panel/public" &
+php "${php_options[@]}" -S "127.0.0.1:$port" -t "$repo_root/panel/public" &
 server_pid=$!
 
 printf 'Synthetic demo: http://127.0.0.1:%s\nUser: lureproxy\nPassword: %s\n' \
