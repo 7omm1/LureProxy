@@ -1,0 +1,42 @@
+services:
+  proxy:
+    image: lureproxy-caddy:local
+    build:
+      context: ./proxy
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    environment:
+      LUREPROXY_UPSTREAM: ${LUREPROXY_UPSTREAM:?Set LUREPROXY_UPSTREAM to the private origin host and port}
+    ports:
+      - "127.0.0.1:${LUREPROXY_PORT:-8443}:443"
+    volumes:
+      - ./proxy/Caddyfile.private-origin:/etc/caddy/Caddyfile:ro
+      - type: bind
+        source: ${LUREPROXY_DECOY_ROUTES:-./proxy/decoy-routes.caddy}
+        target: /etc/caddy/decoy-routes.caddy
+        read_only: true
+        bind:
+          create_host_path: false
+      - ./decoys:/srv/decoys:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - edge
+      - origin
+    restart: unless-stopped
+networks:
+  edge: {}
+  origin:
+    external: true
+    name: ${LUREPROXY_ORIGIN_NETWORK:?Set LUREPROXY_ORIGIN_NETWORK to the private Docker network}
+volumes:
+  caddy_data: {}
+  caddy_config: {}
