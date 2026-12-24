@@ -6,7 +6,9 @@ from datetime import datetime, timedelta
 from http.client import HTTPSConnection, HTTPException
 import json
 import os
+import re
 import selectors
+import socket
 import sqlite3
 import ssl
 import subprocess
@@ -90,11 +92,22 @@ def collect(database, site, compose, days=None, max_snapshot_bytes=MAX_SNAPSHOT_
     return counts
 
 
+class LocalHTTPSConnection(HTTPSConnection):
+    def connect(self):
+        self.sock = socket.create_connection(("127.0.0.1", self.port), self.timeout, self.source_address)
+        try:
+            self.sock = self._context.wrap_socket(self.sock, server_hostname=self.host)
+        except Exception:
+            self.sock.close()
+            self.sock = None
+            raise
+
+
 def check_http(url, ca_file=None):
     parts = urlsplit(url)
     try:
         context = ssl.create_default_context(cafile=ca_file)
-        connection = HTTPSConnection("localhost", parts.port or 443, timeout=5, context=context)
+        connection = LocalHTTPSConnection(parts.hostname, parts.port or 443, timeout=5, context=context)
         try:
             connection.request("GET", parts.path or "/")
             return int(connection.getresponse().status == 200)
@@ -247,7 +260,7 @@ def main():
     parser.add_argument("--origin-container", metavar="NAME_OR_ID",
                         help="inspect a separately managed Docker container for origin state")
     parser.add_argument("--http-check-url", metavar="URL",
-                        help="check a local HTTPS URL for an HTTP 200 response")
+                        help="check an HTTPS hostname on local loopback for an HTTP 200 response")
     parser.add_argument("--http-ca-file", metavar="FILE", help="CA certificate for the local HTTPS check")
     parser.add_argument("--interval", type=int, help="repeat every N seconds (default: collect once)")
     parser.add_argument("--max-snapshot-mib", type=int, default=MAX_SNAPSHOT_BYTES // (1024 * 1024), metavar="MIB",
@@ -273,11 +286,16 @@ def main():
         try:
             url = urlsplit(args.http_check_url)
             port = url.port
-            if (url.scheme != "https" or url.hostname != "localhost" or url.username is not None
+            host = url.hostname or ""
+            labels = host.split(".")
+            valid_host = len(host) <= 253 and all(
+                re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label, re.ASCII) for label in labels
+            )
+            if (url.scheme != "https" or not valid_host or url.username is not None
                     or url.password is not None or url.query or url.fragment or port == 0):
                 raise ValueError
         except ValueError:
-            parser.error("--http-check-url must be an HTTPS localhost URL without credentials, query or fragment")
+            parser.error("--http-check-url must be an HTTPS URL with an ASCII hostname and without credentials, query or fragment")
     compose = ["docker", "compose"]
     for file in args.compose_file:
         compose.extend(["-f", file])

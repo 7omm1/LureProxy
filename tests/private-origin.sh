@@ -42,6 +42,17 @@ collector=(python3 events/collect.py --database "$scratch/events.sqlite" --site 
   --compose-file compose.private-origin.yaml --origin-container "$origin" --alert-cooldown 1
   --http-check-url "https://localhost:${LUREPROXY_PORT}/" --http-ca-file "$ca")
 "${collector[@]}" >/dev/null
+python3 - "$ca" "$LUREPROXY_PORT" <<'PY'
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path.cwd() / "events"))
+from collect import check_http
+
+ca, port = sys.argv[1:]
+assert check_http(f"https://localhost:{port}/", ca) == 1
+assert check_http(f"https://wrong.example:{port}/", ca) == 0
+PY
 docker stop "$origin" >/dev/null
 "${collector[@]}" >/dev/null 2>"$scratch/stopped.log"
 docker start "$origin" >/dev/null
