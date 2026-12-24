@@ -59,6 +59,8 @@ def check(network, proxy, origin, members):
         errors.append("Proxy and origin must be different identified containers")
     if network.get("Internal") is not True:
         errors.append("Origin network is not marked internal")
+    if {member.get("Id") for member in members} != {proxy.get("Id"), origin.get("Id")}:
+        errors.append("Origin network must contain only the proxy and the selected origin")
     if not proxy.get("State", {}).get("Running"):
         errors.append("Proxy container is not running")
     if not origin.get("State", {}).get("Running"):
@@ -67,6 +69,8 @@ def check(network, proxy, origin, members):
     origin_networks = origin.get("NetworkSettings", {}).get("Networks") or {}
     if network_name not in proxy_networks:
         errors.append("Proxy is not connected to the origin network")
+    elif len(proxy_networks) < 2:
+        errors.append("Proxy must have a separate edge network")
     if set(origin_networks) != {network_name}:
         errors.append("Origin must be connected only to the specified network")
     port_bindings = origin.get("HostConfig", {}).get("PortBindings") or {}
@@ -84,6 +88,24 @@ def check(network, proxy, origin, members):
     return errors
 
 
+def check_resolution(network, proxy, origin):
+    host = upstream_host(proxy)
+    endpoint = origin["NetworkSettings"]["Networks"][network["Name"]]
+    expected = {ipaddress.ip_address(endpoint[key]) for key in ("IPAddress", "GlobalIPv6Address")
+                if endpoint.get(key)}
+    # Unlike "getent hosts", "ahosts" queries both address families.
+    try:
+        result = subprocess.run(
+            ["docker", "exec", "--", proxy["Id"], "getent", "ahosts", host],
+            capture_output=True, text=True, check=True, timeout=10,
+        )
+    except (OSError, subprocess.SubprocessError) as error:
+        raise RuntimeError(f"Could not resolve {host} from the proxy") from error
+    resolved = {ipaddress.ip_address(line.split()[0]) for line in result.stdout.splitlines() if line.strip()}
+    if not resolved or not resolved <= expected:
+        raise ValueError(f"{host} must resolve only to the selected origin from the proxy")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--network", required=True, help="Docker network name")
@@ -96,6 +118,8 @@ def main():
         origin = inspect("container", args.origin)
         members = [inspect("container", container_id) for container_id in (network.get("Containers") or {})]
         errors = check(network, proxy, origin, members)
+        if not errors:
+            check_resolution(network, proxy, origin)
     except (RuntimeError, KeyError, AttributeError, TypeError, ValueError) as error:
         print(f"Topology check failed: {error}", file=sys.stderr)
         return 1

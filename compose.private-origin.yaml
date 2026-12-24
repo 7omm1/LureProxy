@@ -1,4 +1,11 @@
 # Use this file as the standalone pilot base, without the demo, panel or publisher.
+# Create the dedicated network once with docker network create --internal "$LUREPROXY_ORIGIN_NETWORK".
+# Attach the client origin only to that network, with no published ports or other ingress.
+# Keep ingress closed and stop rollout if this post-start check fails:
+# docker compose -f compose.private-origin.yaml up -d --wait && \
+#   python3 proxy/check_private_origin.py --network "$LUREPROXY_ORIGIN_NETWORK" \
+#     --proxy "$(docker compose -f compose.private-origin.yaml ps -q proxy)" --origin "$ORIGIN_CONTAINER"
+# Independently verify that the origin is unreachable from outside over IPv4 and IPv6.
 name: lureproxy-private-origin
 
 services:
