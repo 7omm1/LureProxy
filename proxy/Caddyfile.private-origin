@@ -32,6 +32,9 @@ https://localhost {
 		request_body {
 			max_size 1MiB
 		}
-		reverse_proxy {$LUREPROXY_UPSTREAM}
+		reverse_proxy {$LUREPROXY_UPSTREAM} {
+			header_up -Forwarded
+			header_up -X-Real-IP
+		}
 	}
 }

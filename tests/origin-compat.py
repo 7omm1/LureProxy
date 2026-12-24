@@ -36,7 +36,7 @@ class Origin(BaseHTTPRequestHandler):
         if self.path == "/forwarded-headers":
             self.reply(200, json.dumps({
                 name: self.headers.get(name)
-                for name in ("X-Forwarded-For", "X-Forwarded-Host", "X-Forwarded-Proto")
+                for name in ("X-Forwarded-For", "X-Forwarded-Host", "X-Forwarded-Proto", "Forwarded", "X-Real-IP")
             }).encode())
         elif self.path == "/session/start":
             self.reply(204, headers=[("Set-Cookie", COOKIE + "; Path=/; Secure; HttpOnly")])
@@ -96,11 +96,14 @@ def check(port):
             "X-Forwarded-For": "203.0.113.123",
             "X-Forwarded-Host": "spoofed.invalid",
             "X-Forwarded-Proto": "http",
+            "Forwarded": 'for=203.0.113.123;host=spoofed.invalid;proto=http',
+            "X-Real-IP": "203.0.113.123",
         })
         forwarded = json.loads(received)
         assert forwarded["X-Forwarded-For"] and "203.0.113.123" not in forwarded["X-Forwarded-For"], forwarded
         assert forwarded["X-Forwarded-Host"] == f"localhost:{port}", forwarded
         assert forwarded["X-Forwarded-Proto"] == "https", forwarded
+        assert forwarded["Forwarded"] is None and forwarded["X-Real-IP"] is None, forwarded
 
         request("GET", "/session/check", 401)
         response, _ = request("GET", "/session/start", 204)

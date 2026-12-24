@@ -8,7 +8,7 @@ LureProxy es un prototipo local, no un WAF de producción. Sus activos incluyen 
 
 | Riesgo | Medida y límite |
 | --- | --- |
-| Cabeceras de IP falsificadas | Se registra la IP de la conexión; no se confía en cabeceras reenviadas. Detrás de una CDN esta será la IP de la CDN. |
+| Cabeceras de IP falsificadas | Se registra la IP de la conexión; detrás de una CDN será la IP de la CDN. El proxy elimina `Forwarded` y `X-Real-IP`, y Caddy reemplaza `X-Forwarded-For`, `X-Forwarded-Host` y `X-Forwarded-Proto` entrantes cuando no hay un proxy confiable configurado. Otras cabeceras de identidad pueden llegar al origen: no se debe confiar en ellas sin una política verificada por separado. |
 | Acceso directo al origen | El origen no publica puertos y está en una red interna; otros servicios con acceso al host o a la red Docker quedan fuera de esta frontera. |
 | Credenciales en logs | Se elimina el objeto request y las cabeceras de respuesta; se agrega solo método, IP observada y ruta sin consulta. No introducir secretos en segmentos de ruta: podrían registrarse. |
 | Tráfico legítimo que visita señuelos | Solo observación; no se bloquea ni atribuye intención a un solo acceso. |

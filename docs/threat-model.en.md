@@ -8,7 +8,7 @@ LureProxy is a local prototype, not a production WAF. Assets include origin avai
 
 | Risk | Mitigation and limits |
 | --- | --- |
-| Forged IP headers | The connection IP is logged; forwarded headers are not trusted. Behind a CDN this is the CDN's IP. |
+| Forged IP headers | The connection IP is logged; behind a CDN this is the CDN's IP. The proxy removes `Forwarded` and `X-Real-IP` and Caddy replaces incoming `X-Forwarded-For`, `X-Forwarded-Host`, and `X-Forwarded-Proto` when no trusted proxy is configured. Other identity headers can still reach the origin: do not trust them without a separately verified policy. |
 | Direct origin access | The origin has no published port and uses an internal network. Services with access to the host or Docker network are outside this boundary. |
 | Credentials in logs | The request object and response headers are removed; only the method, observed IP and path without query are added. Do not put secrets in path segments: they may be logged. |
 | Legitimate visitors reaching decoys | Observation only; a single visit neither blocks a visitor nor proves intent. |

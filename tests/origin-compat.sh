@@ -24,6 +24,15 @@ services:
     volumes:
       - ./tests/origin-compat.py:/app/origin-compat.py:ro
 YAML
+if [[ "${LUREPROXY_TEST_PRIVATE_TEMPLATE:-0}" == 1 ]]; then
+  cat >> "$override" <<'YAML'
+  proxy:
+    environment:
+      LUREPROXY_UPSTREAM: origin:8000
+    volumes:
+      - ./proxy/Caddyfile.private-origin:/etc/caddy/Caddyfile:ro
+YAML
+fi
 
 "${compose[@]}" up -d
 for attempt in $(seq 1 40); do

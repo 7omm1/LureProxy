@@ -16,6 +16,8 @@ jobs:
         run: ./tests/smoke.sh
       - name: Exercise application compatibility through the proxy
         run: bash tests/origin-compat.sh
+      - name: Exercise compatibility with the private origin template
+        run: LUREPROXY_TEST_PRIVATE_TEMPLATE=1 bash tests/origin-compat.sh
       - name: Exercise a separate private origin network
         run: bash tests/private-origin.sh
       - name: Exercise named-domain HTTPS on loopback

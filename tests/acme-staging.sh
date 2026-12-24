@@ -43,5 +43,6 @@ assert not server.get("automatic_https", {}).get("disable_redirects", False)
 encoder = config["logging"]["logs"]["log0"]["encoder"]
 assert all(encoder["fields"][name]["filter"] == "delete" for name in ("request", "resp_headers", "user_id"))
 assert '"dial": "private-origin:8000"' in json.dumps(config)
+assert '"delete": ["Forwarded", "X-Real-IP"]' in json.dumps(config)
 PY
 echo 'Offline ACME staging configuration checks passed.'
