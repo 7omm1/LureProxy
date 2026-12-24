@@ -18,6 +18,8 @@ jobs:
         run: bash tests/origin-compat.sh
       - name: Exercise a separate private origin network
         run: bash tests/private-origin.sh
+      - name: Exercise named-domain HTTPS on loopback
+        run: bash tests/named-domain.sh
       - name: Exercise log rotation
         run: ./tests/log-rotation.sh
       - name: Exercise reload, rollback, expiration, and restart recovery
