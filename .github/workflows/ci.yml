@@ -24,6 +24,8 @@ jobs:
         run: bash tests/acme-staging.sh
       - name: Exercise local ACME issuance and certificate persistence
         run: bash tests/acme-local.sh
+      - name: Exercise local ACME automatic renewal
+        run: LUREPROXY_TEST_RENEWAL=1 bash tests/acme-local.sh
       - name: Exercise log rotation
         run: ./tests/log-rotation.sh
       - name: Exercise reload, rollback, expiration, and restart recovery
