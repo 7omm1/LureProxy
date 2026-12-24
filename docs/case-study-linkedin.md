@@ -1,0 +1,17 @@
+# LureProxy case study
+
+## CV bullets
+
+- Removed the last HIGH finding in LureProxy’s proxy image, CVE-2026-116587, by compiling Caddy 2.11.9 with updated Smallstep dependencies. The published build passed functional tests and both image scans at the HIGH/CRITICAL threshold in CI.
+- Benchmarked the LureProxy HTTPS configuration with Caddy 2.10.2 and Docker Compose. It handled 6,000 synthetic requests without errors at a p95 latency of 4.960 ms, and Docker retained all 6,000 access logs.
+- Validated log retention under sustained synthetic HTTPS traffic with Caddy 2.10.2, Docker Compose, and a Python test harness. The proxy handled 120,000 requests in 300 seconds without errors, and Docker retained 88,635 accesses covering 221.59 seconds.
+
+## LinkedIn post
+
+I compiled a custom Caddy 2.11.9 build for LureProxy after Trivy flagged CVE-2026-116587 in `go-jose/v3`. Updating Alpine packages addressed system package findings, but the vulnerable Go dependency was compiled into Caddy.
+
+I used `go mod why -m` to trace v3 back to `caddypki` through Smallstep. LureProxy uses Caddy’s PKI for internal TLS, and the build already included `go-jose/v4` alongside v3. The v3 branch had no published fix, so I needed to update the dependency chain that still pulled it in.
+
+Updating `go.step.sm/crypto` alone failed to compile because of an API incompatibility. Pairing version 0.96.0 with a pinned `smallstep/certificates` commit that adapted its calls to `go-jose/v4` resolved the build failure. The image passed reload and origin compatibility tests, and the local Trivy scan reported zero HIGH or CRITICAL findings.
+
+I then switched to the stable `smallstep/certificates` 0.31.0 release, which included that change. CI passed the functional tests and both image scans and generated SBOMs for both images.
