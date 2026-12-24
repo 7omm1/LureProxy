@@ -1,6 +1,11 @@
 #!/bin/sh
 set -eu
 
+if [ -e /publisher ]; then
+    echo 'The private origin requires static routes. Remove publisher.compose.yaml.' >&2
+    exit 1
+fi
+
 valid_hostname() {
     hostname=$1
     case "$hostname" in

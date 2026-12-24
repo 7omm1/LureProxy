@@ -1,3 +1,6 @@
+# Use this file as the standalone pilot base, without the demo, panel or publisher.
+name: lureproxy-private-origin
+
 services:
   proxy:
     image: lureproxy-caddy:local
@@ -23,7 +26,7 @@ services:
       - ./proxy/Caddyfile.private-origin:/etc/caddy/Caddyfile:ro
       - ./proxy/validate-start.sh:/etc/caddy/validate-start.sh:ro
       - type: bind
-        source: ${LUREPROXY_DECOY_ROUTES:-./proxy/decoy-routes.caddy}
+        source: ./proxy/decoy-routes.caddy
         target: /etc/caddy/decoy-routes.caddy
         read_only: true
         bind:
