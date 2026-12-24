@@ -117,8 +117,24 @@ def check_http(url, ca_file=None):
         return 0
 
 
+def storage_free_bytes(database):
+    row = database.execute("PRAGMA database_list").fetchone()
+    database_path = row[2] if row else ""
+
+    def available(path):
+        if not path:
+            return None
+        try:
+            stats = os.statvfs(path)
+            return min(stats.f_bavail * stats.f_frsize, sys.maxsize)
+        except OSError:
+            return None
+
+    return available(database_path), available(tempfile.gettempdir())
+
+
 def record_status(database, site, compose, interval, counts, alert_cooldown=None, origin_container=None,
-                  http_check_url=None, http_ca_file=None):
+                  http_check_url=None, http_ca_file=None, min_free_mib=None):
     collected = counts is not None
     proxy_running = origin_running = None
     try:
@@ -146,6 +162,7 @@ def record_status(database, site, compose, interval, counts, alert_cooldown=None
             print(f"Origin state unavailable: {error}", file=sys.stderr, flush=True)
 
     http_ok = check_http(http_check_url, http_ca_file) if http_check_url else None
+    storage = storage_free_bytes(database) if min_free_mib is not None else None
     now = int(time.time())
     database.executescript(SCHEMA + """
         CREATE TABLE IF NOT EXISTS collection_status (
@@ -171,6 +188,13 @@ def record_status(database, site, compose, interval, counts, alert_cooldown=None
             site TEXT PRIMARY KEY,
             observed_at INTEGER NOT NULL,
             http_ok INTEGER NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS collection_storage_status (
+            site TEXT PRIMARY KEY,
+            observed_at INTEGER NOT NULL,
+            min_free_mib INTEGER NOT NULL,
+            database_free_bytes INTEGER,
+            temporary_free_bytes INTEGER
         );
     """)
     alert = None
@@ -212,6 +236,19 @@ def record_status(database, site, compose, interval, counts, alert_cooldown=None
                     ON CONFLICT(site) DO UPDATE SET observed_at = excluded.observed_at, http_ok = excluded.http_ok
                     WHERE excluded.observed_at >= collection_http_status.observed_at
                 """, (site, now, http_ok))
+            if storage is None:
+                database.execute("DELETE FROM collection_storage_status WHERE site = ?", (site,))
+            else:
+                database.execute("""
+                    INSERT INTO collection_storage_status
+                        (site, observed_at, min_free_mib, database_free_bytes, temporary_free_bytes)
+                    VALUES (?, ?, ?, ?, ?)
+                    ON CONFLICT(site) DO UPDATE SET
+                        observed_at = excluded.observed_at, min_free_mib = excluded.min_free_mib,
+                        database_free_bytes = excluded.database_free_bytes,
+                        temporary_free_bytes = excluded.temporary_free_bytes
+                    WHERE excluded.observed_at >= collection_storage_status.observed_at
+                """, (site, now, min_free_mib, *storage))
         if status.rowcount and alert_cooldown is not None:
             issues = []
             if not collected:
@@ -224,6 +261,11 @@ def record_status(database, site, compose, interval, counts, alert_cooldown=None
                 issues.append("origin_stopped")
             if http_ok == 0:
                 issues.append("http_check_failed")
+            if storage is not None:
+                if None in storage:
+                    issues.append("storage_state_unavailable")
+                if any(value is not None and value < min_free_mib * 1024 * 1024 for value in storage):
+                    issues.append("storage_low")
             alert = record_alert(database, site, now, issues, alert_cooldown)
     if alert is not None:
         print(json.dumps(alert), file=sys.stderr, flush=True)
@@ -267,6 +309,8 @@ def main():
                         help="maximum temporary capture size in MiB (1–1024; default: 64)")
     parser.add_argument("--alert-cooldown", type=int, metavar="SECONDS",
                         help="emit local warnings at most once per site per SECONDS")
+    parser.add_argument("--min-free-mib", type=int, metavar="MIB",
+                        help="warn below MIB free in the database and temporary filesystems")
     add_retention_option(parser)
     args = parser.parse_args()
     days = retention_days(parser, args)
@@ -278,6 +322,8 @@ def main():
         parser.error("--max-snapshot-mib must be between 1 and 1024")
     if args.alert_cooldown is not None and not 1 <= args.alert_cooldown <= sys.maxsize:
         parser.error("--alert-cooldown must be a positive number of seconds")
+    if args.min_free_mib is not None and not 1 <= args.min_free_mib <= sys.maxsize // (1024 * 1024):
+        parser.error("--min-free-mib must be a positive number of MiB")
     if args.origin_container is not None and not args.origin_container.strip():
         parser.error("--origin-container must not be empty")
     if args.http_ca_file and not args.http_check_url:
@@ -313,13 +359,13 @@ def main():
                             record_status(database, args.site, compose, args.interval,
                                           counts=None, alert_cooldown=args.alert_cooldown,
                                           origin_container=args.origin_container, http_check_url=args.http_check_url,
-                                          http_ca_file=args.http_ca_file)
+                                          http_ca_file=args.http_ca_file, min_free_mib=args.min_free_mib)
                         except sqlite3.Error as error:
                             print(f"Could not save collection status: {error}", file=sys.stderr, flush=True)
                         raise
                     record_status(database, args.site, compose, args.interval, counts, args.alert_cooldown,
                                   origin_container=args.origin_container, http_check_url=args.http_check_url,
-                                  http_ca_file=args.http_ca_file)
+                                  http_ca_file=args.http_ca_file, min_free_mib=args.min_free_mib)
                 print(json.dumps(counts), flush=True)
             except (OSError, RuntimeError, sqlite3.Error) as error:
                 if args.interval is None:

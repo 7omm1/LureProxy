@@ -21,6 +21,11 @@
                         @isset($sample['http_ok'])
                             <div><dt>HTTPS check through proxy</dt><dd>{{ $sample['http_ok'] ? 'HTTP 200' : 'Failed' }}</dd></div>
                         @endisset
+                        @isset($sample['min_free_mib'])
+                            <div><dt>Database filesystem free</dt><dd @class(['warning' => $sample['database_free_bytes'] === null || $sample['database_free_bytes'] < $sample['min_free_mib'] * 1048576])>{{ $sample['database_free_bytes'] === null ? 'Unknown' : intdiv($sample['database_free_bytes'], 1048576).' MiB' }}</dd></div>
+                            <div><dt>Temporary filesystem free</dt><dd @class(['warning' => $sample['temporary_free_bytes'] === null || $sample['temporary_free_bytes'] < $sample['min_free_mib'] * 1048576])>{{ $sample['temporary_free_bytes'] === null ? 'Unknown' : intdiv($sample['temporary_free_bytes'], 1048576).' MiB' }}</dd></div>
+                            <div><dt>Free space warning threshold</dt><dd>{{ $sample['min_free_mib'] }} MiB</dd></div>
+                        @endisset
                         <div><dt>Collector</dt><dd @class(['warning' => $sample['collector_warning']])>{{ $sample['collector'] }}</dd></div>
                         <div><dt>Last observation (UTC)</dt><dd><time datetime="{{ gmdate('c', $sample['observed_at']) }}">{{ gmdate('Y-m-d H:i:s', $sample['observed_at']) }}</time></dd></div>
                         @if ($sample['last_success'] !== null && $sample['last_success'] !== $sample['observed_at'])

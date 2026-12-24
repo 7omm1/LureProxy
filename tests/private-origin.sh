@@ -46,8 +46,23 @@ fi
 [[ "$(docker network inspect --format '{{.Internal}}' "$LUREPROXY_ORIGIN_NETWORK")" == 'true' ]]
 collector=(python3 events/collect.py --database "$scratch/events.sqlite" --site private
   --compose-file compose.private-origin.yaml --origin-container "$origin" --alert-cooldown 1
-  --http-check-url "https://localhost:${LUREPROXY_PORT}/" --http-ca-file "$ca")
+  --http-check-url "https://localhost:${LUREPROXY_PORT}/" --http-ca-file "$ca" --min-free-mib 1)
 "${collector[@]}" >/dev/null
+high_threshold=$(python3 - "$scratch" <<'PY'
+import os
+import sys
+import tempfile
+
+free = []
+for path in (sys.argv[1], tempfile.gettempdir()):
+    stats = os.statvfs(path)
+    free.append(stats.f_bavail * stats.f_frsize)
+print(max(free) // 1048576 + 1)
+PY
+)
+python3 events/collect.py --database "$scratch/storage.sqlite" --site storage \
+  --compose-file compose.private-origin.yaml --origin-container "$origin" \
+  --min-free-mib "$high_threshold" --alert-cooldown 1 >/dev/null 2>"$scratch/storage-warning.log"
 python3 - "$ca" "$LUREPROXY_PORT" <<'PY'
 from pathlib import Path
 import sys
@@ -76,6 +91,8 @@ import sqlite3
 import sys
 
 scratch = Path(sys.argv[1])
+storage_warning = json.loads((scratch / "storage-warning.log").read_text())
+assert storage_warning["issues"] == ["storage_low"], storage_warning
 warning = json.loads((scratch / "stopped.log").read_text())
 assert warning["state"] == "warning" and warning["issues"] == ["origin_stopped", "http_check_failed"], warning
 recovered = json.loads((scratch / "recovered.log").read_text())
@@ -83,5 +100,6 @@ assert recovered["state"] == "recovered", recovered
 with sqlite3.connect(scratch / "events.sqlite") as db:
     assert db.execute("SELECT collection_ok, proxy_running, origin_running FROM collection_status").fetchone() == (1, 1, 1)
     assert db.execute("SELECT http_ok FROM collection_http_status").fetchone() == (1,)
+    assert db.execute("SELECT min_free_mib, database_free_bytes, temporary_free_bytes FROM collection_storage_status").fetchone()[0] == 1
 PY
 echo 'Private origin integration passed.'

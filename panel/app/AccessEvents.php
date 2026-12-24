@@ -172,15 +172,19 @@ final class AccessEvents
         }
         $metrics = $database->query("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'collection_metrics'")->fetchColumn();
         $http = $database->query("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'collection_http_status'")->fetchColumn();
+        $storage = $database->query("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'collection_storage_status'")->fetchColumn();
         $query = $database->prepare(
             'SELECT status.*'.($metrics ? ', metrics.imported, metrics.duplicate, metrics.ignored, '
                 .'metrics.invalid, metrics.pruned, metrics.expired' : '')
             .($http ? ', http.http_ok' : '')
+            .($storage ? ', storage.min_free_mib, storage.database_free_bytes, storage.temporary_free_bytes' : '')
             .' FROM collection_status AS status'
             .($metrics ? ' LEFT JOIN collection_metrics AS metrics ON metrics.site = status.site '
                 .'AND metrics.collected_at = status.last_success' : '')
             .($http ? ' LEFT JOIN collection_http_status AS http ON http.site = status.site '
                 .'AND http.observed_at = status.observed_at' : '')
+            .($storage ? ' LEFT JOIN collection_storage_status AS storage ON storage.site = status.site '
+                .'AND storage.observed_at = status.observed_at' : '')
             .($site === '' ? '' : ' WHERE status.site = ?').' ORDER BY status.site'
         );
         $query->execute($site === '' ? [] : [$site]);

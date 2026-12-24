@@ -103,6 +103,18 @@ try {
     $httpInsert->execute(['local', $now, 1]);
     $httpInsert->execute(['old-site', $now - 61, 0]);
     $httpInsert = null;
+    $db->exec('CREATE TABLE collection_storage_status (site TEXT PRIMARY KEY, observed_at INTEGER, '
+        .'min_free_mib INTEGER, database_free_bytes INTEGER, temporary_free_bytes INTEGER)');
+    $storageInsert = $db->prepare('INSERT INTO collection_storage_status VALUES (?, ?, ?, ?, ?)');
+    $storageInsert->execute(['local', $now, 100, 50 * 1048576, null]);
+    $storageInsert->execute(['old-site', $now - 61, 100, 50 * 1048576, null]);
+    $storageInsert = null;
+    $storageView = $request('/?site=local', $password)->getContent();
+    expect(str_contains($storageView, 'Espacio libre de la base de datos')
+        && str_contains($storageView, '50 MiB') && str_contains($storageView, '100 MiB')
+        && str_contains($storageView, 'Desconocido'), 'Storage status was not shown');
+    expect(!str_contains($request('/?site=old-site', $password)->getContent(), 'Espacio libre de la base de datos'),
+        'Outdated storage status was shown as current');
     expect(str_contains($request('/?site=local', $password)->getContent(), 'Comprobación HTTPS a través del proxy'),
         'The HTTPS check was not shown');
     expect(!str_contains($request('/?site=old-site', $password)->getContent(), 'Comprobación HTTPS a través del proxy'),
