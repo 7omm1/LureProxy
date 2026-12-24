@@ -39,11 +39,18 @@ proxy_id=$("${compose[@]}" ps -q proxy)
 [[ -z "$(docker port "$origin")" ]]
 [[ "$(docker network inspect --format '{{.Internal}}' "$LUREPROXY_ORIGIN_NETWORK")" == 'true' ]]
 collector=(python3 events/collect.py --database "$scratch/events.sqlite" --site private
-  --compose-file compose.private-origin.yaml --origin-container "$origin" --alert-cooldown 1)
+  --compose-file compose.private-origin.yaml --origin-container "$origin" --alert-cooldown 1
+  --http-check-url "https://localhost:${LUREPROXY_PORT}/" --http-ca-file "$ca")
 "${collector[@]}" >/dev/null
 docker stop "$origin" >/dev/null
 "${collector[@]}" >/dev/null 2>"$scratch/stopped.log"
 docker start "$origin" >/dev/null
+for attempt in $(seq 1 40); do
+  if curl --noproxy '*' -fsS --cacert "$ca" "https://localhost:${LUREPROXY_PORT}/" >/dev/null 2>&1; then
+    break
+  fi
+  sleep 1
+done
 "${collector[@]}" >/dev/null 2>"$scratch/recovered.log"
 python3 - "$scratch" <<'PY'
 import json
@@ -53,10 +60,11 @@ import sys
 
 scratch = Path(sys.argv[1])
 warning = json.loads((scratch / "stopped.log").read_text())
-assert warning["state"] == "warning" and warning["issues"] == ["origin_stopped"], warning
+assert warning["state"] == "warning" and warning["issues"] == ["origin_stopped", "http_check_failed"], warning
 recovered = json.loads((scratch / "recovered.log").read_text())
 assert recovered["state"] == "recovered", recovered
 with sqlite3.connect(scratch / "events.sqlite") as db:
     assert db.execute("SELECT collection_ok, proxy_running, origin_running FROM collection_status").fetchone() == (1, 1, 1)
+    assert db.execute("SELECT http_ok FROM collection_http_status").fetchone() == (1,)
 PY
 echo 'Private origin integration passed.'

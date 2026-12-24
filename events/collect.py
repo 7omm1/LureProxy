@@ -3,14 +3,17 @@
 import argparse
 from contextlib import closing
 from datetime import datetime, timedelta
+from http.client import HTTPSConnection, HTTPException
 import json
 import os
 import selectors
 import sqlite3
+import ssl
 import subprocess
 import sys
 import tempfile
 import time
+from urllib.parse import urlsplit
 
 from import_logs import LABEL, SCHEMA, add_retention_option, import_snapshot, retention_days
 
@@ -87,7 +90,22 @@ def collect(database, site, compose, days=None, max_snapshot_bytes=MAX_SNAPSHOT_
     return counts
 
 
-def record_status(database, site, compose, interval, counts, alert_cooldown=None, origin_container=None):
+def check_http(url, ca_file=None):
+    parts = urlsplit(url)
+    try:
+        context = ssl.create_default_context(cafile=ca_file)
+        connection = HTTPSConnection("localhost", parts.port or 443, timeout=5, context=context)
+        try:
+            connection.request("GET", parts.path or "/")
+            return int(connection.getresponse().status == 200)
+        finally:
+            connection.close()
+    except (OSError, HTTPException, ValueError):
+        return 0
+
+
+def record_status(database, site, compose, interval, counts, alert_cooldown=None, origin_container=None,
+                  http_check_url=None, http_ca_file=None):
     collected = counts is not None
     proxy_running = origin_running = None
     try:
@@ -114,6 +132,7 @@ def record_status(database, site, compose, interval, counts, alert_cooldown=None
         except (OSError, subprocess.SubprocessError, ValueError) as error:
             print(f"Origin state unavailable: {error}", file=sys.stderr, flush=True)
 
+    http_ok = check_http(http_check_url, http_ca_file) if http_check_url else None
     now = int(time.time())
     database.executescript(SCHEMA + """
         CREATE TABLE IF NOT EXISTS collection_status (
@@ -134,6 +153,11 @@ def record_status(database, site, compose, interval, counts, alert_cooldown=None
             invalid INTEGER NOT NULL,
             pruned INTEGER,
             expired INTEGER
+        );
+        CREATE TABLE IF NOT EXISTS collection_http_status (
+            site TEXT PRIMARY KEY,
+            observed_at INTEGER NOT NULL,
+            http_ok INTEGER NOT NULL
         );
     """)
     alert = None
@@ -166,6 +190,15 @@ def record_status(database, site, compose, interval, counts, alert_cooldown=None
                     expired = excluded.expired
             """, (site, now, counts["imported"], counts["duplicate"], counts["ignored"],
                   counts["invalid"], counts.get("pruned"), counts.get("expired")))
+        if status.rowcount:
+            if http_ok is None:
+                database.execute("DELETE FROM collection_http_status WHERE site = ?", (site,))
+            else:
+                database.execute("""
+                    INSERT INTO collection_http_status (site, observed_at, http_ok) VALUES (?, ?, ?)
+                    ON CONFLICT(site) DO UPDATE SET observed_at = excluded.observed_at, http_ok = excluded.http_ok
+                    WHERE excluded.observed_at >= collection_http_status.observed_at
+                """, (site, now, http_ok))
         if status.rowcount and alert_cooldown is not None:
             issues = []
             if not collected:
@@ -176,6 +209,8 @@ def record_status(database, site, compose, interval, counts, alert_cooldown=None
                 issues.append("proxy_stopped")
             if origin_running == 0:
                 issues.append("origin_stopped")
+            if http_ok == 0:
+                issues.append("http_check_failed")
             alert = record_alert(database, site, now, issues, alert_cooldown)
     if alert is not None:
         print(json.dumps(alert), file=sys.stderr, flush=True)
@@ -211,6 +246,9 @@ def main():
     parser.add_argument("--compose-file", action="append", default=[])
     parser.add_argument("--origin-container", metavar="NAME_OR_ID",
                         help="inspect a separately managed Docker container for origin state")
+    parser.add_argument("--http-check-url", metavar="URL",
+                        help="check a local HTTPS URL for an HTTP 200 response")
+    parser.add_argument("--http-ca-file", metavar="FILE", help="CA certificate for the local HTTPS check")
     parser.add_argument("--interval", type=int, help="repeat every N seconds (default: collect once)")
     parser.add_argument("--max-snapshot-mib", type=int, default=MAX_SNAPSHOT_BYTES // (1024 * 1024), metavar="MIB",
                         help="maximum temporary capture size in MiB (1–1024; default: 64)")
@@ -229,6 +267,17 @@ def main():
         parser.error("--alert-cooldown must be a positive number of seconds")
     if args.origin_container is not None and not args.origin_container.strip():
         parser.error("--origin-container must not be empty")
+    if args.http_ca_file and not args.http_check_url:
+        parser.error("--http-ca-file requires --http-check-url")
+    if args.http_check_url:
+        try:
+            url = urlsplit(args.http_check_url)
+            port = url.port
+            if (url.scheme != "https" or url.hostname != "localhost" or url.username is not None
+                    or url.password is not None or url.query or url.fragment or port == 0):
+                raise ValueError
+        except ValueError:
+            parser.error("--http-check-url must be an HTTPS localhost URL without credentials, query or fragment")
     compose = ["docker", "compose"]
     for file in args.compose_file:
         compose.extend(["-f", file])
@@ -245,12 +294,14 @@ def main():
                         try:
                             record_status(database, args.site, compose, args.interval,
                                           counts=None, alert_cooldown=args.alert_cooldown,
-                                          origin_container=args.origin_container)
+                                          origin_container=args.origin_container, http_check_url=args.http_check_url,
+                                          http_ca_file=args.http_ca_file)
                         except sqlite3.Error as error:
                             print(f"Could not save collection status: {error}", file=sys.stderr, flush=True)
                         raise
                     record_status(database, args.site, compose, args.interval, counts, args.alert_cooldown,
-                                  origin_container=args.origin_container)
+                                  origin_container=args.origin_container, http_check_url=args.http_check_url,
+                                  http_ca_file=args.http_ca_file)
                 print(json.dumps(counts), flush=True)
             except (OSError, RuntimeError, sqlite3.Error) as error:
                 if args.interval is None:

@@ -98,6 +98,15 @@ try {
     expect(str_contains($failed, 'Falló la última captura') && str_contains($failed, 'Desconocido'), 'A failed observation was not shown');
     expect(!str_contains($failed, 'Resultados de la última captura correcta'), 'An older database incorrectly showed metrics');
     $db = new PDO('sqlite:'.$file);
+    $db->exec('CREATE TABLE collection_http_status (site TEXT PRIMARY KEY, observed_at INTEGER, http_ok INTEGER)');
+    $httpInsert = $db->prepare('INSERT INTO collection_http_status VALUES (?, ?, ?)');
+    $httpInsert->execute(['local', $now, 1]);
+    $httpInsert->execute(['old-site', $now - 61, 0]);
+    $httpInsert = null;
+    expect(str_contains($request('/?site=local', $password)->getContent(), 'Comprobación HTTPS a través del proxy'),
+        'The HTTPS check was not shown');
+    expect(!str_contains($request('/?site=old-site', $password)->getContent(), 'Comprobación HTTPS a través del proxy'),
+        'An outdated HTTPS check was shown as current');
     $db->exec('CREATE TABLE collection_metrics (site TEXT PRIMARY KEY, collected_at INTEGER, imported INTEGER, '
         .'duplicate INTEGER, ignored INTEGER, invalid INTEGER, pruned INTEGER, expired INTEGER)');
     $insert = $db->prepare('INSERT INTO collection_metrics VALUES (?, ?, ?, ?, ?, ?, ?, ?)');

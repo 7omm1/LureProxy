@@ -18,6 +18,9 @@
                     <dl>
                         <div><dt>Caddy</dt><dd>{{ match ($sample['proxy_running']) { 1 => 'En ejecución', 0 => 'Detenido', default => 'Desconocido' } }}</dd></div>
                         <div><dt>Origen</dt><dd>{{ match ($sample['origin_running']) { 1 => 'En ejecución', 0 => 'Detenido', default => 'Desconocido' } }}</dd></div>
+                        @isset($sample['http_ok'])
+                            <div><dt>Comprobación HTTPS a través del proxy</dt><dd>{{ $sample['http_ok'] ? 'HTTP 200' : 'Fallida' }}</dd></div>
+                        @endisset
                         <div><dt>Recolector</dt><dd @class(['warning' => $sample['collector_warning']])>{{ $sample['collector'] }}</dd></div>
                         <div><dt>Última observación (UTC)</dt><dd><time datetime="{{ gmdate('c', $sample['observed_at']) }}">{{ gmdate('Y-m-d H:i:s', $sample['observed_at']) }}</time></dd></div>
                         @if ($sample['last_success'] !== null && $sample['last_success'] !== $sample['observed_at'])
