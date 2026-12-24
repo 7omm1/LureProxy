@@ -35,6 +35,12 @@ done
 curl --noproxy '*' -fsS --cacert "$ca" "https://localhost:${LUREPROXY_PORT}/admin-old" |
   grep -Fq 'The requested resource is unavailable.'
 proxy_id=$("${compose[@]}" ps -q proxy)
+python3 proxy/check_private_origin.py --network "$LUREPROXY_ORIGIN_NETWORK" --proxy "$proxy_id" --origin "$origin"
+if python3 proxy/check_private_origin.py --network "$LUREPROXY_ORIGIN_NETWORK" --proxy "$proxy_id" --origin "$proxy_id" \
+  >"$scratch/wrong-origin.log" 2>&1; then
+  echo 'Private origin check accepted the proxy as the origin.' >&2
+  exit 1
+fi
 [[ "$(docker inspect --format '{{(index (index .NetworkSettings.Ports "443/tcp") 0).HostIp}}' "$proxy_id")" == '127.0.0.1' ]]
 [[ -z "$(docker port "$origin")" ]]
 [[ "$(docker network inspect --format '{{.Internal}}' "$LUREPROXY_ORIGIN_NETWORK")" == 'true' ]]
