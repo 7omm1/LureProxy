@@ -3,6 +3,8 @@ services:
     image: lureproxy-caddy:local
     build:
       context: ./proxy
+    entrypoint: ["/bin/sh", "/etc/caddy/validate-start.sh"]
+    command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
     read_only: true
     cap_drop: [ALL]
     cap_add: [NET_BIND_SERVICE]
@@ -19,6 +21,7 @@ services:
       - "127.0.0.1:${LUREPROXY_PORT:-8443}:443"
     volumes:
       - ./proxy/Caddyfile.private-origin:/etc/caddy/Caddyfile:ro
+      - ./proxy/validate-start.sh:/etc/caddy/validate-start.sh:ro
       - type: bind
         source: ${LUREPROXY_DECOY_ROUTES:-./proxy/decoy-routes.caddy}
         target: /etc/caddy/decoy-routes.caddy
