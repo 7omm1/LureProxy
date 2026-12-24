@@ -13,3 +13,4 @@
 - [v0.2.0 scope](scope-v0.2.0.en.md) — criteria for a supervised public pilot.
 - [Pilot design](pilot-design-v0.2.0.en.md) — proposed topology, risks, and outstanding tests.
 - [Experimental private origin](private-origin.md) — local testing with a separately managed origin.
+- [ACME staging configuration](acme-staging.md) — offline checks and remaining public TLS work.

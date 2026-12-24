@@ -1,0 +1,8 @@
+services:
+  proxy:
+    environment:
+      LUREPROXY_DOMAIN: ${LUREPROXY_DOMAIN:?Set LUREPROXY_DOMAIN to a test domain you control}
+    ports:
+      - "127.0.0.1:${LUREPROXY_HTTP_PORT:-8080}:80"
+    volumes:
+      - ./proxy/Caddyfile.acme-staging:/etc/caddy/Caddyfile:ro
