@@ -38,4 +38,25 @@ proxy_id=$("${compose[@]}" ps -q proxy)
 [[ "$(docker inspect --format '{{(index (index .NetworkSettings.Ports "443/tcp") 0).HostIp}}' "$proxy_id")" == '127.0.0.1' ]]
 [[ -z "$(docker port "$origin")" ]]
 [[ "$(docker network inspect --format '{{.Internal}}' "$LUREPROXY_ORIGIN_NETWORK")" == 'true' ]]
+collector=(python3 events/collect.py --database "$scratch/events.sqlite" --site private
+  --compose-file compose.private-origin.yaml --origin-container "$origin" --alert-cooldown 1)
+"${collector[@]}" >/dev/null
+docker stop "$origin" >/dev/null
+"${collector[@]}" >/dev/null 2>"$scratch/stopped.log"
+docker start "$origin" >/dev/null
+"${collector[@]}" >/dev/null 2>"$scratch/recovered.log"
+python3 - "$scratch" <<'PY'
+import json
+from pathlib import Path
+import sqlite3
+import sys
+
+scratch = Path(sys.argv[1])
+warning = json.loads((scratch / "stopped.log").read_text())
+assert warning["state"] == "warning" and warning["issues"] == ["origin_stopped"], warning
+recovered = json.loads((scratch / "recovered.log").read_text())
+assert recovered["state"] == "recovered", recovered
+with sqlite3.connect(scratch / "events.sqlite") as db:
+    assert db.execute("SELECT collection_ok, proxy_running, origin_running FROM collection_status").fetchone() == (1, 1, 1)
+PY
 echo 'Private origin integration passed.'

@@ -87,18 +87,32 @@ def collect(database, site, compose, days=None, max_snapshot_bytes=MAX_SNAPSHOT_
     return counts
 
 
-def record_status(database, site, compose, interval, counts, alert_cooldown=None):
+def record_status(database, site, compose, interval, counts, alert_cooldown=None, origin_container=None):
     collected = counts is not None
     proxy_running = origin_running = None
     try:
+        requested_services = ["proxy"] if origin_container else ["proxy", "origin"]
         services = subprocess.run(
-            [*compose, "ps", "--status", "running", "--services", "proxy", "origin"],
+            [*compose, "ps", "--status", "running", "--services", *requested_services],
             capture_output=True, text=True, check=True, timeout=5,
         ).stdout.splitlines()
         proxy_running = int("proxy" in services)
-        origin_running = int("origin" in services)
+        if not origin_container:
+            origin_running = int("origin" in services)
     except (OSError, subprocess.SubprocessError) as error:
         print(f"Service state unavailable: {error}", file=sys.stderr, flush=True)
+
+    if origin_container:
+        try:
+            state = subprocess.run(
+                ["docker", "inspect", "--format", "{{.State.Running}}", "--", origin_container],
+                capture_output=True, text=True, check=True, timeout=5,
+            ).stdout.strip()
+            if state not in ("true", "false"):
+                raise ValueError("unexpected container state")
+            origin_running = int(state == "true")
+        except (OSError, subprocess.SubprocessError, ValueError) as error:
+            print(f"Origin state unavailable: {error}", file=sys.stderr, flush=True)
 
     now = int(time.time())
     database.executescript(SCHEMA + """
@@ -156,7 +170,7 @@ def record_status(database, site, compose, interval, counts, alert_cooldown=None
             issues = []
             if not collected:
                 issues.append("collection_failed")
-            if proxy_running is None:
+            if proxy_running is None or origin_running is None:
                 issues.append("service_state_unavailable")
             if proxy_running == 0:
                 issues.append("proxy_stopped")
@@ -195,6 +209,8 @@ def main():
     parser.add_argument("--database", required=True)
     parser.add_argument("--site", required=True)
     parser.add_argument("--compose-file", action="append", default=[])
+    parser.add_argument("--origin-container", metavar="NAME_OR_ID",
+                        help="inspect a separately managed Docker container for origin state")
     parser.add_argument("--interval", type=int, help="repeat every N seconds (default: collect once)")
     parser.add_argument("--max-snapshot-mib", type=int, default=MAX_SNAPSHOT_BYTES // (1024 * 1024), metavar="MIB",
                         help="maximum temporary capture size in MiB (1–1024; default: 64)")
@@ -211,6 +227,8 @@ def main():
         parser.error("--max-snapshot-mib must be between 1 and 1024")
     if args.alert_cooldown is not None and not 1 <= args.alert_cooldown <= sys.maxsize:
         parser.error("--alert-cooldown must be a positive number of seconds")
+    if args.origin_container is not None and not args.origin_container.strip():
+        parser.error("--origin-container must not be empty")
     compose = ["docker", "compose"]
     for file in args.compose_file:
         compose.extend(["-f", file])
@@ -226,11 +244,13 @@ def main():
                         database.rollback()
                         try:
                             record_status(database, args.site, compose, args.interval,
-                                          counts=None, alert_cooldown=args.alert_cooldown)
+                                          counts=None, alert_cooldown=args.alert_cooldown,
+                                          origin_container=args.origin_container)
                         except sqlite3.Error as error:
                             print(f"Could not save collection status: {error}", file=sys.stderr, flush=True)
                         raise
-                    record_status(database, args.site, compose, args.interval, counts, args.alert_cooldown)
+                    record_status(database, args.site, compose, args.interval, counts, args.alert_cooldown,
+                                  origin_container=args.origin_container)
                 print(json.dumps(counts), flush=True)
             except (OSError, RuntimeError, sqlite3.Error) as error:
                 if args.interval is None:
