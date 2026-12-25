@@ -16,7 +16,7 @@ class PrivateOriginCheckTest(unittest.TestCase):
         }
         self.proxy = {
             "Id": "proxy-id", "State": {"Running": True}, "Config": {"Env": ["LUREPROXY_UPSTREAM=app:8000"]},
-            "NetworkSettings": {"Networks": {"private": {"Aliases": ["proxy"]}}},
+            "NetworkSettings": {"Networks": {"private": {"Aliases": ["proxy"]}, "edge": {}}},
         }
 
     def verify(self, members=None):

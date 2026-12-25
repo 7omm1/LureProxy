@@ -6,9 +6,11 @@ export COMPOSE_PROJECT_NAME="lureproxy-private-${RANDOM}-$$"
 export LUREPROXY_ORIGIN_NETWORK="${COMPOSE_PROJECT_NAME}-origin"
 export LUREPROXY_UPSTREAM="private-origin:8000"
 export LUREPROXY_PORT="${LUREPROXY_TEST_PORT:-18443}"
+export LUREPROXY_DOMAIN="site.example.com"
 origin="${COMPOSE_PROJECT_NAME}-origin"
 scratch=$(mktemp -d)
 compose=(docker compose -f compose.private-origin.yaml)
+public_compose=("${compose[@]}" -f compose.public.yaml)
 cleanup() {
   "${compose[@]}" down -v --remove-orphans >/dev/null 2>&1 || true
   docker rm -f "$origin" >/dev/null 2>&1 || true
@@ -17,12 +19,57 @@ cleanup() {
 }
 trap cleanup EXIT
 
+"${compose[@]}" config --format json > "$scratch/private.json"
+"${public_compose[@]}" config --format json > "$scratch/public.json"
+python3 - "$scratch" "$LUREPROXY_PORT" <<'PY'
+import json
+from pathlib import Path
+import sys
+
+scratch = Path(sys.argv[1])
+private = json.loads((scratch / "private.json").read_text())["services"]["proxy"]
+public = json.loads((scratch / "public.json").read_text())["services"]["proxy"]
+for proxy in (private, public):
+    assert float(proxy["cpus"]) == 1.0
+    assert int(proxy["mem_limit"]) == 256 * 1024**2
+    assert proxy["pids_limit"] == 128
+    assert {port["protocol"] for port in proxy["ports"]} == {"tcp"}
+assert [(port["host_ip"], int(port["published"]), port["target"]) for port in private["ports"]] == [
+    ("127.0.0.1", int(sys.argv[2]), 443)
+]
+assert {(port.get("host_ip"), int(port["published"]), port["target"]) for port in public["ports"]} == {
+    (None, 80, 80), (None, 443, 443)
+}
+PY
+
 docker compose -f compose.yaml build origin
 docker network create --internal "$LUREPROXY_ORIGIN_NETWORK" >/dev/null
 docker run -d --name "$origin" --network "$LUREPROXY_ORIGIN_NETWORK" \
   --network-alias private-origin -v "$PWD/examples/server.py:/app/server.py:ro" \
-  lureproxy-origin:local python -u /app/server.py >/dev/null
+  -w /app lureproxy-origin:local python -u -c '
+from time import sleep
+from server import Handler, ThreadingHTTPServer
+
+
+class SlowOrigin(Handler):
+    def do_GET(self):
+        if self.path == "/slow-headers":
+            sleep(30)
+            self.send_response(204)
+            self.end_headers()
+            return
+        super().do_GET()
+
+
+ThreadingHTTPServer(("0.0.0.0", 8000), SlowOrigin).serve_forever()
+' >/dev/null
 "${compose[@]}" up -d --build
+"${compose[@]}" exec -T proxy caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile
+docker run --rm --network none --entrypoint caddy \
+  -e LUREPROXY_DOMAIN -e LUREPROXY_UPSTREAM \
+  -v "$PWD/proxy/Caddyfile.public:/etc/caddy/Caddyfile:ro" \
+  -v "$PWD/proxy/decoy-routes.caddy:/etc/caddy/decoy-routes.caddy:ro" \
+  lureproxy-caddy:local validate --adapter caddyfile --config /etc/caddy/Caddyfile
 ca="$scratch/root.crt"
 for attempt in $(seq 1 40); do
   if "${compose[@]}" exec -T proxy cat /data/caddy/pki/authorities/local/root.crt > "$ca" 2>/dev/null &&
@@ -32,9 +79,24 @@ for attempt in $(seq 1 40); do
   sleep 1
 done
 [[ "$(cat "$scratch/response")" == 'LureProxy example origin' ]]
-curl --noproxy '*' -fsS --cacert "$ca" "https://localhost:${LUREPROXY_PORT}/admin-old" |
-  grep -Fq 'The requested resource is unavailable.'
+url="https://localhost:${LUREPROXY_PORT}"
+https=(curl --noproxy '*' --silent --show-error --max-time 10 --cacert "$ca")
+truncate -s 1048577 "$scratch/body"
+for path in /admin-old /backup.zip /.env; do
+  "${https[@]}" --fail "$url$path" | grep -Fq 'The requested resource is unavailable.'
+  [[ "$("${https[@]}" --output /dev/null --write-out '%{http_code}' \
+    --data-binary "@$scratch/body" "$url$path")" == 413 ]]
+done
+[[ "$("${https[@]}" --output /dev/null --write-out '%{http_code}' \
+  --data-binary "@$scratch/body" "$url/")" == 413 ]]
+truncate -s 1048576 "$scratch/body"
+[[ "$("${https[@]}" --output /dev/null --write-out '%{http_code}' \
+  --data-binary "@$scratch/body" "$url/")" == 204 ]]
+[[ "$("${https[@]}" --output /dev/null --write-out '%{http_code}' "$url/slow-headers")" == 504 ]]
+[[ "$("${https[@]}" --fail "$url/")" == 'LureProxy example origin' ]]
 proxy_id=$("${compose[@]}" ps -q proxy)
+[[ "$(docker inspect --format '{{.HostConfig.NanoCpus}} {{.HostConfig.Memory}} {{.HostConfig.PidsLimit}}' "$proxy_id")" \
+  == '1000000000 268435456 128' ]]
 python3 proxy/check_private_origin.py --network "$LUREPROXY_ORIGIN_NETWORK" --proxy "$proxy_id" --origin "$origin"
 if python3 proxy/check_private_origin.py --network "$LUREPROXY_ORIGIN_NETWORK" --proxy "$proxy_id" --origin "$proxy_id" \
   >"$scratch/wrong-origin.log" 2>&1; then
