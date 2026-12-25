@@ -1,0 +1,38 @@
+{
+	admin off
+	acme_ca https://acme-v02.api.letsencrypt.org/directory
+	servers {
+		max_header_size 32KiB
+		timeouts {
+			read_header 5s
+			read_body 15s
+		}
+	}
+}
+
+{$LUREPROXY_DOMAIN} {
+	log {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				request delete
+				user_id delete
+				resp_headers delete
+			}
+		}
+	}
+	log_append client_ip {http.request.remote.host}
+	log_append method {http.request.method}
+	log_append path {http.request.orig_uri.path}
+	import /etc/caddy/decoy-routes.caddy
+	handle {
+		request_body {
+			max_size 1MiB
+		}
+		reverse_proxy {$LUREPROXY_UPSTREAM} {
+			header_up -Forwarded
+			header_up -X-Real-IP
+		}
+	}
+}

@@ -1,0 +1,23 @@
+# Use only with compose.private-origin.yaml (Docker Compose 2.24.4+ for !override).
+# Keep ingress closed until the private-origin check passes. Restrict VPS management
+# to trusted sources at the firewall and verify all public DNS records before opening 80/443.
+services:
+  proxy:
+    environment:
+      LUREPROXY_DOMAIN: ${LUREPROXY_DOMAIN:?Set LUREPROXY_DOMAIN to a public domain you control}
+    # Require the private base's origin network so the demo alone cannot go public.
+    networks:
+      - origin
+    ports: !override
+      - "80:80/tcp"
+      - "443:443/tcp"
+    volumes:
+      - ./proxy/Caddyfile.public:/etc/caddy/Caddyfile:ro
+      - public_data:/data
+      - public_config:/config
+
+volumes:
+  public_data:
+    name: "${COMPOSE_PROJECT_NAME}_public_${LUREPROXY_DOMAIN:?Set LUREPROXY_DOMAIN}_data"
+  public_config:
+    name: "${COMPOSE_PROJECT_NAME}_public_${LUREPROXY_DOMAIN:?Set LUREPROXY_DOMAIN}_config"
