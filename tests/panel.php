@@ -300,6 +300,73 @@ try {
     $cells = str_getcsv($csvRows[1], escape: '');
     expect($cells[1] === "'-local" && $cells[4] === '/test,"value"' && $cells[6] === "'-rule",
         'CSV did not neutralize formulas or preserve quoting');
+
+    $db = new PDO('sqlite:'.$file);
+    $db->exec("WITH RECURSIVE fixture(n) AS (
+        SELECT 1 UNION ALL SELECT n + 1 FROM fixture WHERE n < 10001
+    )
+    INSERT INTO access_events
+    SELECT printf('limited-%05d', n), '2026-12-13T15:00:00.000000000Z', 'limited',
+           printf('2001:db8::%04x', n), 'GET', printf('/row/%d', n), 200, NULL
+    FROM fixture");
+    foreach ([
+        ['/row/1000', 3, false, '/row/10001'],
+        ['/row', 10000, true, '/row/10001'],
+    ] as [$path, $expectedCount, $truncated, $firstPath]) {
+        $url = '/?site=limited&path='.rawurlencode($path).'&page=2';
+        $csvExport = $request($url.'&export=csv', $password);
+        $jsonExport = $request($url.'&export=json', $password);
+        foreach ([$csvExport, $jsonExport] as $exportResponse) {
+            expect($exportResponse->getStatusCode() === 200, 'Bounded export failed');
+            expect($exportResponse->headers->get('X-LureProxy-Truncated') === ($truncated ? '1' : null),
+                'Export truncation was reported incorrectly');
+        }
+        $rows = json_decode($download($jsonExport), true, flags: JSON_THROW_ON_ERROR);
+        $csvRows = explode("\r\n", rtrim($download($csvExport), "\r\n"));
+        expect(array_shift($csvRows) === 'occurred_at,site,client_ip,method,path,status,rule_id',
+            'Bounded CSV header is incorrect');
+        expect(count($rows) === $expectedCount && count($csvRows) === $expectedCount,
+            'Bounded exports returned the wrong number of rows');
+        expect($rows[0]['path'] === $firstPath, 'Bounded export did not preserve event order');
+        foreach ($csvRows as $index => $csvRow) {
+            $cells = str_getcsv($csvRow, escape: '');
+            expect(count($cells) === 7 && $cells[4] === $rows[$index]['path'],
+                'Bounded CSV fields did not match JSON');
+        }
+    }
+    $db->exec("DELETE FROM access_events WHERE event_key = 'limited-00001'");
+    foreach (['csv', 'json'] as $format) {
+        $exact = $request('/?site=limited&export='.$format, $password);
+        expect(!$exact->headers->has('X-LureProxy-Truncated'), 'Exactly 10,000 rows were marked as truncated');
+    }
+
+    $db->exec("WITH RECURSIVE fixture(n) AS (
+        SELECT 0 UNION ALL SELECT n + 1 FROM fixture WHERE n < 50000
+    )
+    INSERT INTO access_events
+    SELECT 'input-' || n, CASE WHEN n = 0 THEN '2026-12-13T14:59:59.000000000Z'
+                              ELSE '2026-12-13T15:00:00.000000000Z' END,
+           'input', '192.0.2.1', 'GET', '/group', 403, 'test-rule'
+    FROM fixture");
+    $db = null;
+    $inputUrl = '/?day=2026-12-13&site=input&window=5';
+    expect(str_contains($request($inputUrl, $password)->getContent(), 'Los recuentos pueden estar incompletos'),
+        'The Spanish view did not report the grouping input limit');
+    expect(str_contains($request($inputUrl.'&page=2', $password, language: 'en')->getContent(), 'Counts may be incomplete'),
+        'An empty grouped page did not report the input limit in English');
+    $limitedGroup = $request($inputUrl.'&export=json', $password);
+    $rows = json_decode($download($limitedGroup), true, flags: JSON_THROW_ON_ERROR);
+    expect($limitedGroup->headers->get('X-LureProxy-Truncated') === '1'
+        && $rows === [[
+            'site' => 'input', 'client_ip' => '192.0.2.1', 'window_start' => '2026-12-13T15:00:00Z',
+            'accesses' => 50000, 'blocks' => 50000, 'window_minutes' => 5,
+        ]], 'Grouped JSON did not report or enforce the input limit');
+    $limitedGroupCsv = $request($inputUrl.'&export=csv', $password);
+    expect($limitedGroupCsv->headers->get('X-LureProxy-Truncated') === '1'
+        && $download($limitedGroupCsv) === "site,client_ip,window_start,accesses,blocks,window_minutes\r\n"
+            ."input,192.0.2.1,2026-12-13T15:00:00Z,50000,50000,5\r\n",
+        'Grouped CSV did not report the input limit or preserve its columns');
+
     $emptyExport = $request('/?site=missing&export=json', $password);
     expect(trim($download($emptyExport)) === '[]', 'An empty JSON export did not return an array');
     echo "Panel tests passed.\n";

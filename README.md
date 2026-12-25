@@ -84,6 +84,8 @@ Each log capture has a 60-second deadline and a 64 MiB limit in a local temporar
 
 Optional `--retention-days 30` on either command retains 30 days for the site: each read deletes older rows and skips expired events that reappear. JSON reports `pruned` and `expired`. Use the same policy in every writer for that site; when stopped, cleanup resumes on the next read. SQLite may reuse freed database space.
 
+Use 30 days as a starting point for SQLite retention and adjust it to your storage and history needs. Docker's `max-size: 10m` and `max-file: 3` keep up to three proxy log files and give a time window that varies with traffic. Measure that window under expected peak load and keep the collection interval and outages well below it. SQLite retention applies to captured events. Once Docker removes a rotated file, the collector cannot recover events it missed.
+
 Make a consistent backup while collection runs, to a new file in an existing directory; restore it to another new path:
 
 ```bash
@@ -108,7 +110,7 @@ php -S 127.0.0.1:8090 -t panel/public
 
 Open `http://127.0.0.1:8090` and sign in as `lureproxy`. Filter accesses by UTC day, site, path, connection IP, rule and action. The panel groups accesses and blocks by site, connection IP and UTC window start in 5, 15 or 60 minute windows, applying the same filters. A blank date uses the current UTC day. Both views show 100 results per page; navigation preserves filters. New or deleted events can shift results between pages while browsing.
 
-**Descargar CSV** and **Descargar JSON** export all matching accesses or groups, including rows beyond the visible 100. CSV prefixes cells that might be interpreted as formulas with an apostrophe; use JSON for original text values.
+CSV and JSON downloads include up to 10,000 matching rows across display pages. Grouping uses up to the 50,000 most recent matching events on the selected UTC day. The panel warns when grouping reaches that limit, and downloads return `X-LureProxy-Truncated: 1` when the export omits rows or grouping reaches its input limit. Narrow the filters to get complete results. CSV prefixes cells that might be interpreted as formulas with an apostrophe; use JSON for original text values.
 
 With the collector running, the panel shows the latest Caddy and origin observations in Compose and capture status. UTC timestamps indicate sampling time; periodic capture is marked overdue after two intervals plus five seconds. HTTP availability is checked separately. It shows imported, duplicate, ignored and invalid counts from the last successful site capture and, with retention, deleted and expired counts. A later failure updates collector status but retains the last successful counts.
 

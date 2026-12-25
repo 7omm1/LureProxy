@@ -76,8 +76,12 @@
             <a href="/?{{ http_build_query($filters + ['export' => 'csv']) }}">Descargar CSV</a>
             <a href="/?{{ http_build_query($filters + ['export' => 'json']) }}">Descargar JSON</a>
         </p>
+        <p>Las descargas incluyen hasta {{ number_format($exportLimit, 0, ',', '.') }} filas coincidentes. Acota los filtros si necesitas exportar todos los resultados de una consulta más amplia.</p>
         @if ($window)
             <section class="results" aria-label="Accesos agrupados">
+                @if ($groupLimited)
+                    <p class="summary" role="status">La agrupación alcanzó el límite de {{ number_format($groupInputLimit, 0, ',', '.') }} eventos coincidentes. Los recuentos pueden estar incompletos. Acota los filtros por sitio, IP o ruta.</p>
+                @endif
                 <p class="summary">{{ count($events) }} grupos</p>
                 @if ($events)
                     <div class="table-scroll" tabindex="0" role="region" aria-label="Tabla de accesos agrupados">

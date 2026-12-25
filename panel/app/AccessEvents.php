@@ -11,6 +11,9 @@ use Symfony\Component\HttpFoundation\Response;
 final class AccessEvents
 {
     private const WINDOWS = ['5' => 300, '15' => 900, '60' => 3600];
+    private const PAGE_SIZE = 100;
+    private const EXPORT_LIMIT = 10000;
+    private const GROUP_INPUT_LIMIT = 50000;
 
     public function __invoke(Request $request): Response
     {
@@ -85,28 +88,49 @@ final class AccessEvents
                 PDO::ATTR_TIMEOUT => 2,
             ]);
             $where = $conditions ? ' WHERE '.implode(' AND ', $conditions) : '';
+            $limit = $export === '' ? self::PAGE_SIZE : self::EXPORT_LIMIT;
+            $offset = $export === '' ? ($page - 1) * self::PAGE_SIZE : 0;
+            $slice = ' LIMIT '.($limit + 1).' OFFSET '.$offset;
+            $eventOrder = 'occurred_at DESC, event_key DESC';
             $sql = 'SELECT occurred_at, site, client_ip, method, path, status, rule_id '
-                .'FROM access_events'.$where.' ORDER BY occurred_at DESC, event_key DESC';
+                ."FROM access_events$where ORDER BY $eventOrder$slice";
             if ($window !== null) {
-                $sql = "WITH filtered AS (
+                $inputLimit = self::GROUP_INPUT_LIMIT;
+                $groupOrder = 'window_start DESC, accesses DESC, site, client_ip';
+                // Limit the events before bucketing and grouping them.
+                $sql = "WITH filtered AS MATERIALIZED (
+                    SELECT occurred_at, site, client_ip, status, rule_id
+                    FROM access_events$where ORDER BY $eventOrder LIMIT $inputLimit
+                ), bucketed AS (
                     SELECT site, client_ip, status, rule_id,
                            unixepoch(substr(occurred_at, 1, 19)) AS second
-                    FROM access_events$where
+                    FROM filtered
+                ), results AS (
+                    SELECT site, client_ip,
+                           second - ((second % $window + $window) % $window) AS window_start,
+                           COUNT(*) AS accesses,
+                           SUM(CASE WHEN $blocked THEN 1 ELSE 0 END) AS blocks
+                    FROM bucketed
+                    GROUP BY site, client_ip, window_start
+                    ORDER BY $groupOrder$slice
                 )
-                SELECT site, client_ip,
-                       second - ((second % $window + $window) % $window) AS window_start,
-                       COUNT(*) AS accesses,
-                       SUM(CASE WHEN $blocked THEN 1 ELSE 0 END) AS blocks
-                FROM filtered
-                GROUP BY site, client_ip, window_start
-                ORDER BY window_start DESC, accesses DESC, site, client_ip";
+                SELECT results.*, metadata.input_limited
+                FROM (SELECT COUNT(*) = $inputLimit AS input_limited FROM filtered) AS metadata
+                LEFT JOIN results ON 1
+                ORDER BY $groupOrder";
             }
-            $query = $database->prepare($sql.($export === '' ? ' LIMIT 101 OFFSET '.(($page - 1) * 100) : ''));
+            $query = $database->prepare($sql);
             $query->execute($values);
-            if ($export !== '') {
-                return $this->export($query, $export, $window);
+            $row = $query->fetch(PDO::FETCH_ASSOC);
+            $groupLimited = $window !== null && (bool) $row['input_limited'];
+            if ($window !== null && $row['accesses'] === null) {
+                $row = false;
             }
-            $events = $query->fetchAll(PDO::FETCH_ASSOC);
+            if ($export !== '') {
+                return $this->export($query, $row, $export, $window, $groupLimited);
+            }
+            $events = $row === false ? [] : [$row, ...$query->fetchAll(PDO::FETCH_ASSOC)];
+            $query->closeCursor();
             $services = $this->serviceStatus($database, $filters['site']);
         } catch (PDOException) {
             return response(__('La base de eventos aún no está disponible.'), 503);
@@ -114,55 +138,71 @@ final class AccessEvents
 
         return response()->view(app()->getLocale() === 'es' ? 'access-events' : 'access-events-en', [
             'filters' => $filters,
-            'events' => array_slice($events, 0, 100),
-            'limited' => count($events) > 100,
+            'events' => array_slice($events, 0, self::PAGE_SIZE),
+            'limited' => count($events) > self::PAGE_SIZE,
+            'groupLimited' => $groupLimited,
+            'groupInputLimit' => self::GROUP_INPUT_LIMIT,
+            'exportLimit' => self::EXPORT_LIMIT,
             'page' => $page,
             'services' => $services,
             'window' => $window,
         ]);
     }
 
-    private function export(PDOStatement $query, string $format, ?int $window): Response
+    private function export(PDOStatement $query, array|false $row, string $format, ?int $window, bool $groupLimited): Response
     {
         $columns = $window === null
             ? ['occurred_at', 'site', 'client_ip', 'method', 'path', 'status', 'rule_id']
             : ['site', 'client_ip', 'window_start', 'accesses', 'blocks', 'window_minutes'];
         $csv = $format === 'csv';
-        return response()->streamDownload(static function () use ($query, $csv, $columns, $window): void {
-            $output = fopen('php://output', 'wb');
+        // Prepare the download before sending headers. Large bodies spill to a temporary file.
+        $output = fopen('php://temp', 'w+b');
+        try {
             if ($csv) {
                 fputcsv($output, $columns, escape: '', eol: "\r\n");
             } else {
                 fwrite($output, '[');
             }
             $separator = '';
+            for ($written = 0; $row !== false && $written < self::EXPORT_LIMIT; $written++) {
+                if ($window !== null) {
+                    unset($row['input_limited']);
+                    $row['window_start'] = gmdate('Y-m-d\TH:i:s\Z', $row['window_start']);
+                    $row['window_minutes'] = intdiv($window, 60);
+                }
+                if ($csv) {
+                    $cells = array_map(static fn ($value) =>
+                        is_string($value) && preg_match('/\A(?:[\t\r\n]|[\h\v]*[=+\-@＝＋－＠])/u', $value)
+                            ? "'".$value
+                            : $value, $row);
+                    fputcsv($output, $cells, escape: '', eol: "\r\n");
+                } else {
+                    fwrite($output, $separator.json_encode($row, JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR));
+                    $separator = ",\n";
+                }
+                $row = $query->fetch(PDO::FETCH_ASSOC);
+            }
+            if (!$csv) {
+                fwrite($output, "]\n");
+            }
+            rewind($output);
+        } finally {
+            $query->closeCursor();
+        }
+
+        $headers = [
+            'Content-Type' => $csv ? 'text/csv; charset=UTF-8' : 'application/json',
+        ];
+        if ($row !== false || $groupLimited) {
+            $headers['X-LureProxy-Truncated'] = '1';
+        }
+        return response()->streamDownload(static function () use ($output): void {
             try {
-                while ($row = $query->fetch(PDO::FETCH_ASSOC)) {
-                    if ($window !== null) {
-                        $row['window_start'] = gmdate('Y-m-d\TH:i:s\Z', $row['window_start']);
-                        $row['window_minutes'] = intdiv($window, 60);
-                    }
-                    if ($csv) {
-                        $cells = array_map(static fn ($value) =>
-                            is_string($value) && preg_match('/\A(?:[\t\r\n]|[\h\v]*[=+\-@＝＋－＠])/u', $value)
-                                ? "'".$value
-                                : $value, $row);
-                        fputcsv($output, $cells, escape: '', eol: "\r\n");
-                    } else {
-                        fwrite($output, $separator.json_encode($row, JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR));
-                        $separator = ",\n";
-                    }
-                }
-                if (!$csv) {
-                    fwrite($output, "]\n");
-                }
+                fpassthru($output);
             } finally {
-                $query->closeCursor();
                 fclose($output);
             }
-        }, 'lureproxy-'.($window === null ? 'accesos' : 'grupos').'.'.$format, [
-            'Content-Type' => $csv ? 'text/csv; charset=UTF-8' : 'application/json',
-        ]);
+        }, 'lureproxy-'.($window === null ? 'accesos' : 'grupos').'.'.$format, $headers);
     }
 
     private function serviceStatus(PDO $database, string $site): array

@@ -76,8 +76,12 @@
             <a href="/?{{ http_build_query($filters + ['export' => 'csv']) }}">Download CSV</a>
             <a href="/?{{ http_build_query($filters + ['export' => 'json']) }}">Download JSON</a>
         </p>
+        <p>Downloads include up to {{ number_format($exportLimit) }} matching rows. Narrow the filters if you need a complete export of a larger result.</p>
         @if ($window)
             <section class="results" aria-label="Grouped access">
+                @if ($groupLimited)
+                    <p class="summary" role="status">Grouping reached the limit of {{ number_format($groupInputLimit) }} matching events. Counts may be incomplete. Narrow the filters by site, IP or path.</p>
+                @endif
                 <p class="summary">{{ count($events) }} groups</p>
                 @if ($events)
                     <div class="table-scroll" tabindex="0" role="region" aria-label="Grouped access table">

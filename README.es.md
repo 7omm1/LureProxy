@@ -94,6 +94,8 @@ Cada lectura de logs tiene un plazo de 60 segundos y un límite de 64 MiB en un 
 
 La retención de SQLite es opcional. Añade `--retention-days 30` al recolector o al importador para conservar 30 días de accesos del sitio indicado. Al iniciar cada lectura, el comando elimina las filas anteriores al corte UTC y omite esos eventos si reaparecen en los logs. La salida JSON incluye `pruned` para las filas eliminadas y `expired` para las entradas omitidas por antigüedad. Mantén la misma opción en cada proceso que escriba accesos para ese sitio. Con el recolector detenido, la limpieza se reanuda en la próxima lectura. SQLite puede reutilizar el espacio liberado dentro de la base.
 
+Usa 30 días como punto de partida para la retención en SQLite y ajústalos al espacio disponible y al historial que necesites. Con `max-size: 10m` y `max-file: 3`, Docker conserva hasta tres archivos de logs del proxy y la ventana disponible varía con el tráfico. Mídela bajo la carga máxima esperada y mantén el intervalo de captura y las interrupciones muy por debajo de esa ventana. La retención de SQLite se aplica a eventos capturados. Cuando Docker elimina un archivo rotado, el recolector no puede recuperar los eventos que quedaron sin capturar.
+
 ### Copia y restauración de eventos
 
 Puedes crear una copia consistente mientras el recolector escribe. El destino debe ser un archivo nuevo en un directorio existente.
@@ -129,7 +131,7 @@ Abre `http://127.0.0.1:8090` e inicia sesión como `lureproxy` con la contraseñ
 
 Para revisar patrones, elige una ventana de 5, 15 o 60 minutos. El panel aplica los mismos filtros y muestra 100 grupos por página, por sitio, IP de conexión e inicio de ventana UTC, con el total de accesos y bloqueos de cada grupo. Si dejas la fecha en blanco, la agrupación usa el día UTC actual. Los eventos nuevos o eliminados pueden desplazar resultados entre páginas mientras navegas.
 
-**Descargar CSV** y **Descargar JSON** exportan los accesos o grupos que coinciden con los filtros ya aplicados, incluidos los resultados fuera de las 100 filas visibles. El CSV añade un apóstrofo a las celdas de texto que una hoja de cálculo podría interpretar como fórmulas. Usa JSON si necesitas los valores de texto originales.
+Las descargas CSV y JSON incluyen hasta 10.000 filas coincidentes de todas las páginas. La agrupación usa hasta los 50.000 eventos coincidentes más recientes del día UTC elegido. El panel avisa cuando la agrupación alcanza ese límite y las descargas devuelven `X-LureProxy-Truncated: 1` si la exportación omite filas o la agrupación alcanza su límite de entrada. Acota los filtros para obtener resultados completos. El CSV añade un apóstrofo a las celdas de texto que una hoja de cálculo podría interpretar como fórmulas. Usa JSON si necesitas los valores de texto originales.
 
 Si ejecutas el recolector, el panel muestra la última observación de Caddy y del origen en Docker Compose, junto con el estado de la captura. La hora UTC indica cuándo se tomó la muestra. Para una captura periódica, el panel marca que faltan lecturas después de dos intervalos más cinco segundos. La disponibilidad por HTTP se comprueba por separado.
 
