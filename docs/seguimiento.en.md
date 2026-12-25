@@ -4,7 +4,7 @@
 
 ## Project status
 
-The prototype runs locally with Docker Compose and is being prepared for v0.1.0. The custom Caddy 2.11.9 build listens on `127.0.0.1`, forwards to an example origin, and serves three decoys: `/admin-old`, `/backup.zip`, and `/.env`. The local panel displays accesses and the block publisher is tested separately. Version references in each measurement describe the test when recorded.
+The local demo for [v0.3.0 in preparation](release-v0.3.0.md) (Spanish) uses Docker Compose. The custom Caddy 2.11.9 build listens on `127.0.0.1`, forwards to an example origin, and serves three decoys: `/admin-old`, `/backup.zip`, and `/.env`. The local panel displays accesses and the block publisher is tested separately. Version references in each measurement describe the test when recorded.
 
 ## Checks performed
 

@@ -29,16 +29,13 @@ def upstream_host(container):
         raise ValueError("Proxy must have exactly one LUREPROXY_UPSTREAM value")
     host, separator, port = values[0].rpartition(":")
     labels = host.split(".")
-    if (not separator or not port.isascii() or not port.isdigit() or not 1 <= int(port) <= 65535
+    if (not separator or not re.fullmatch(r"[0-9]{1,5}", port) or not 1 <= int(port) <= 65535
             or len(host) > 253 or any(not re.fullmatch(r"[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?", label)
                                       for label in labels)):
         raise ValueError("LUREPROXY_UPSTREAM must be a Docker hostname and port")
-    try:
-        ipaddress.ip_address(host)
-    except ValueError:
-        pass
-    else:
-        raise ValueError("LUREPROXY_UPSTREAM must use a Docker hostname, not an IP address")
+    # Match validate-start.sh, including abbreviated and zero-padded numeric names.
+    if re.fullmatch(r"[0-9.]+", host):
+        raise ValueError("LUREPROXY_UPSTREAM must use a non-numeric Docker hostname")
     return host.lower()
 
 

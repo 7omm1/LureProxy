@@ -1,3 +1,4 @@
+from contextlib import closing
 import io
 import json
 from pathlib import Path
@@ -23,7 +24,7 @@ class EventRetentionTest(unittest.TestCase):
         expired = f"2026-12-12T11:59:59.999999999Z {payload}\n".encode()
         boundary = f"2026-12-12T12:00:00Z {payload}\n".encode()
 
-        with sqlite3.connect(":memory:") as database:
+        with closing(sqlite3.connect(":memory:")) as database:
             for site in ("local", "other"):
                 import_snapshot(database, io.BytesIO(expired), site)
 

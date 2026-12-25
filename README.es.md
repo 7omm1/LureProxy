@@ -4,7 +4,7 @@
 
 LureProxy es un proxy de observación local que ayuda a examinar tráfico automatizado mediante rutas señuelo. Usa Caddy, un recolector de eventos en SQLite y un panel privado para consultar actividad, simular reglas y solicitar su publicación o reversión.
 
-**Estado:** versión en preparación para v0.1.0. La instalación actual está destinada a pruebas locales; aún no está validada para Internet ni para producción. Consulta el [seguimiento](docs/seguimiento.md) para conocer las pruebas realizadas y lo que falta.
+**[v0.3.0 en preparación](docs/release-v0.3.0.md).** La demo sigue en loopback. El piloto experimental de un solo origen tiene un perfil público opcional que publica 80 y 443 TCP en todas las interfaces. Mantén cerrado el ingreso hasta completar las verificaciones del operador.
 
 ## Requisitos y ejecución
 

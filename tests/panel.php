@@ -318,6 +318,12 @@ try {
         $jsonExport = $request($url.'&export=json', $password);
         foreach ([$csvExport, $jsonExport] as $exportResponse) {
             expect($exportResponse->getStatusCode() === 200, 'Bounded export failed');
+            $headers = $exportResponse->headers;
+            expect($headers->hasCacheControlDirective('no-store')
+                && $headers->get('X-Content-Type-Options') === 'nosniff'
+                && $headers->get('Referrer-Policy') === 'no-referrer'
+                && str_contains((string) $headers->get('Content-Security-Policy'), "frame-ancestors 'none'"),
+                'Bounded export lost panel security headers');
             expect($exportResponse->headers->get('X-LureProxy-Truncated') === ($truncated ? '1' : null),
                 'Export truncation was reported incorrectly');
         }

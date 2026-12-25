@@ -12,5 +12,6 @@
 - [Preparing v0.1.0](release-v0.1.0.en.md) — pending checks and draft release notes.
 - [v0.2.0 scope](scope-v0.2.0.en.md) — criteria for a supervised public pilot.
 - [Pilot design](pilot-design-v0.2.0.en.md) — proposed topology, risks, and outstanding tests.
+- [v0.3.0 release notes](release-v0.3.0.md) — limits and pre-ingress checks (in Spanish).
 - [Experimental private origin](private-origin.md) — local testing with a separately managed origin.
 - [ACME staging configuration](acme-staging.md) — offline checks and remaining public TLS work.

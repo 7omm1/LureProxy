@@ -2,9 +2,10 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "proxy"))
-from check_private_origin import check, upstream_host
+from check_private_origin import check, check_resolution, upstream_host
 
 
 class PrivateOriginCheckTest(unittest.TestCase):
@@ -24,6 +25,25 @@ class PrivateOriginCheckTest(unittest.TestCase):
 
     def test_accepts_private_unambiguous_topology(self):
         self.assertEqual(self.verify(), [])
+
+    def test_requires_exclusive_origin_network_and_separate_edge(self):
+        del self.proxy["NetworkSettings"]["Networks"]["edge"]
+        errors = self.verify([self.proxy, self.origin, {"Id": "extra"}])
+        self.assertIn("Proxy must have a separate edge network", errors)
+        self.assertIn("Origin network must contain only the proxy and the selected origin", errors)
+
+    @patch("check_private_origin.subprocess.run")
+    def test_resolution_must_return_only_origin_addresses(self, run):
+        self.origin["NetworkSettings"]["Networks"]["private"].update(
+            IPAddress="192.0.2.1", GlobalIPv6Address="2001:db8::1",
+        )
+        run.return_value.stdout = "192.0.2.1 STREAM app\n2001:db8::1 STREAM app\n"
+        check_resolution(self.network, self.proxy, self.origin)
+        self.assertEqual(run.call_args.args[0], ["docker", "exec", "--", "proxy-id", "getent", "ahosts", "app"])
+        for output in ("", "192.0.2.1 STREAM app\n2001:db8::2 STREAM app\n"):
+            with self.subTest(output=output), self.assertRaises(ValueError):
+                run.return_value.stdout = output
+                check_resolution(self.network, self.proxy, self.origin)
 
     def test_rejects_exposure_and_extra_networks(self):
         self.network["Internal"] = False
@@ -52,7 +72,8 @@ class PrivateOriginCheckTest(unittest.TestCase):
         self.assertIn("Proxy is not connected to the origin network", errors)
 
     def test_rejects_unsafe_upstream_values(self):
-        for value in ("127.0.0.1:80", "app:0", "app:65536", "app:80\nrespond 200", "http://app:80", ":80"):
+        for value in ("127.0.0.1:80", "127.1:80", "123:80", "app:000080", "app:0", "app:65536",
+                      "app:80\nrespond 200", "http://app:80", ":80"):
             with self.subTest(value=value):
                 self.proxy["Config"]["Env"] = [f"LUREPROXY_UPSTREAM={value}"]
                 with self.assertRaises(ValueError):

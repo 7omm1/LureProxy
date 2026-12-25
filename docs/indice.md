@@ -12,5 +12,6 @@
 - [Preparación de v0.1.0](release-v0.1.0.md) — comprobaciones pendientes y borrador de notas de versión.
 - [Alcance de v0.2.0](alcance-v0.2.0.md) — condiciones para un piloto público supervisado.
 - [Diseño del piloto](diseno-piloto-v0.2.0.md) — topología propuesta, riesgos y pruebas pendientes.
+- [Notas de v0.3.0](release-v0.3.0.md) — límites y comprobaciones antes de abrir el ingreso.
 - [Origen privado experimental](private-origin.md) — pruebas locales con un origen administrado por separado (en inglés).
 - [Configuración ACME de pruebas](acme-staging.md) — comprobaciones sin red y trabajo TLS público pendiente (en inglés).

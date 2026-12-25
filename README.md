@@ -4,6 +4,8 @@
 
 LureProxy is a local traffic-observation prototype using Caddy, a sample origin, decoy routes, a Python event collector, SQLite, and an optional Laravel panel. It is not ready for Internet exposure or production use.
 
+**[Preparing v0.3.0](docs/release-v0.3.0.md) (Spanish).** The demo remains on loopback. The experimental single-origin pilot has an optional public overlay that publishes TCP 80 and 443 on all interfaces. Keep ingress closed pending the operator checks.
+
 ## Run locally
 
 Install Docker and Docker Compose, then run:
