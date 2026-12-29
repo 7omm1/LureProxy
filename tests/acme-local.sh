@@ -109,9 +109,27 @@ if [[ "$issued" != true ]]; then
   exit 1
 fi
 [[ "$(cat "$scratch/response")" == 'LureProxy example origin' ]]
-"${compose[@]}" logs proxy | grep -q '"challenge_type":"http-01"'
-serial_before=$(timeout 5 openssl s_client -connect "127.0.0.1:${LUREPROXY_PORT}" -servername site.example.com \
-  -CAfile "$scratch/root.pem" -verify_return_error </dev/null 2>/dev/null | openssl x509 -noout -serial)
+# Drain Compose output before matching so an early grep exit cannot break the pipe.
+"${compose[@]}" logs proxy > "$scratch/proxy.log"
+if ! grep -q '"challenge_type":"http-01"' "$scratch/proxy.log"; then
+  echo 'Missing HTTP-01 challenge in the proxy log.' >&2
+  exit 1
+fi
+
+certificate_serial() {
+  python3 - "$scratch/root.pem" "$LUREPROXY_PORT" <<'PY'
+import socket
+import ssl
+import sys
+
+context = ssl.create_default_context(cafile=sys.argv[1])
+with socket.create_connection(("127.0.0.1", int(sys.argv[2])), timeout=5) as sock:
+    with context.wrap_socket(sock, server_hostname="site.example.com") as tls:
+        print(tls.getpeercert()["serialNumber"])
+PY
+}
+
+serial_before=$(certificate_serial)
 "${compose[@]}" restart proxy >/dev/null
 recovered=false
 for attempt in $(seq 1 40); do
@@ -124,16 +142,13 @@ for attempt in $(seq 1 40); do
   sleep 1
 done
 [[ "$recovered" == true ]]
-serial_after=$(timeout 5 openssl s_client -connect "127.0.0.1:${LUREPROXY_PORT}" -servername site.example.com \
-  -CAfile "$scratch/root.pem" -verify_return_error </dev/null 2>/dev/null | openssl x509 -noout -serial)
+serial_after=$(certificate_serial)
 if [[ "${LUREPROXY_TEST_RENEWAL:-0}" == 1 ]]; then
   serial_before=$serial_after
   echo 'Local ACME HTTP-01 issuance and restart passed.'
   renewed=false
   for attempt in $(seq 1 150); do
-    serial_current=$(timeout 5 openssl s_client -connect "127.0.0.1:${LUREPROXY_PORT}" -servername site.example.com \
-      -CAfile "$scratch/root.pem" -verify_return_error </dev/null 2>/dev/null | openssl x509 -noout -serial || true)
-    if [[ -n "$serial_current" && "$serial_current" != "$serial_before" ]] &&
+    if serial_current=$(certificate_serial) && [[ "$serial_current" != "$serial_before" ]] &&
       curl --noproxy '*' -fsS --max-time 2 --cacert "$scratch/root.pem" \
         --resolve "site.example.com:${LUREPROXY_PORT}:127.0.0.1" \
         "https://site.example.com:${LUREPROXY_PORT}/" >/dev/null 2>&1; then
