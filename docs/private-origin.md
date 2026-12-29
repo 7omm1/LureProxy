@@ -14,6 +14,29 @@ The private and public profiles budget 1 CPU, 256 MiB of memory, and 128 process
 
 The request-body budget is 1 MiB. Caddy rejects requests declaring a larger body with HTTP 413. For bodies of unknown size, the cap applies when a handler reads the body. Static decoys serve files without processing the body. Legitimate large uploads and slow responses can fail under these budgets. Container memory exhaustion can trigger a restart.
 
+### Pilot identity and existing volumes
+
+The private base, public overlay and ACME test use the `pilot` build target (`lureproxy-pilot:local`). Caddy runs as UID and GID 10001 with all Linux capabilities dropped. The container network namespace allows unprivileged binds starting at port 80. Keep the mounted Caddyfile, startup script, route file and decoy files readable by this user and their mounts read-only.
+
+Fresh named volumes inherit private directories (`0700`) for this identity. **Before upgrading an existing pilot**, stop its proxy and back up both volumes with their ownership and permissions. Keep the same Compose project, files and domain throughout. For the private base, run the following commands from the repository root. For a public installation, append `-f compose.public.yaml` to the Compose array before running the commands and keep ingress closed.
+
+```bash
+compose=(docker compose -f compose.private-origin.yaml)
+"${compose[@]}" stop proxy
+"${compose[@]}" build proxy
+"${compose[@]}" run --rm --no-deps --user 0:0 --cap-add CHOWN \
+  --cap-add DAC_OVERRIDE --cap-add FOWNER --entrypoint /bin/sh proxy -ec '
+  for dir in /data/caddy /config/caddy; do
+    test ! -L "$dir"
+    mkdir -p "$dir"
+    chmod 700 "$dir"
+    chown -R 10001:10001 "$dir"
+  done'
+"${compose[@]}" up -d --wait proxy
+```
+
+Confirm the original certificate chain still validates and repeat the topology check below. To roll back, stop the proxy, restore the original volumes from backup and start the previous image with its matching Compose files.
+
 ### Pilot traffic limits
 
 Rebuild the custom Caddy image when upgrading. In `proxy/Caddyfile.private-origin` and `proxy/Caddyfile.public`, `pilot_connections 128` limits each TCP listener to 128 accepted connections, including idle sockets and TLS handshakes. Additional connections wait in the operating system backlog and may time out. The profiles use HTTP/1.1 and HTTP/2.

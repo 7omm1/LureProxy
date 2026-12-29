@@ -30,6 +30,10 @@ scratch = Path(sys.argv[1])
 private = json.loads((scratch / "private.json").read_text())["services"]["proxy"]
 public = json.loads((scratch / "public.json").read_text())["services"]["proxy"]
 for proxy in (private, public):
+    assert proxy["user"] == "10001:10001"
+    assert proxy["build"]["target"] == "pilot"
+    assert proxy["read_only"] and proxy["cap_drop"] == ["ALL"] and not proxy.get("cap_add")
+    assert proxy["sysctls"]["net.ipv4.ip_unprivileged_port_start"] == "80"
     assert float(proxy["cpus"]) == 1.0
     assert int(proxy["mem_limit"]) == 256 * 1024**2
     assert proxy["pids_limit"] == 128
@@ -69,7 +73,7 @@ docker run --rm --network none --entrypoint caddy \
   -e LUREPROXY_DOMAIN -e LUREPROXY_UPSTREAM \
   -v "$PWD/proxy/Caddyfile.public:/etc/caddy/Caddyfile:ro" \
   -v "$PWD/proxy/decoy-routes.caddy:/etc/caddy/decoy-routes.caddy:ro" \
-  lureproxy-caddy:local validate --adapter caddyfile --config /etc/caddy/Caddyfile
+  lureproxy-pilot:local validate --adapter caddyfile --config /etc/caddy/Caddyfile
 ca="$scratch/root.crt"
 for attempt in $(seq 1 40); do
   if "${compose[@]}" exec -T proxy cat /data/caddy/pki/authorities/local/root.crt > "$ca" 2>/dev/null &&
@@ -79,6 +83,19 @@ for attempt in $(seq 1 40); do
   sleep 1
 done
 [[ "$(cat "$scratch/response")" == 'LureProxy example origin' ]]
+"${compose[@]}" exec -T proxy sh -ec '
+  test "$(id -u):$(id -g)" = 10001:10001
+  grep -Eq "^Uid:[[:space:]]+10001[[:space:]]+10001" /proc/1/status
+  grep -Eq "^CapEff:[[:space:]]+0+$" /proc/1/status
+  grep -Eq "^NoNewPrivs:[[:space:]]+1$" /proc/1/status
+  for dir in /data/caddy /config/caddy; do
+    test "$(stat -c %u:%g:%a "$dir")" = 10001:10001:700
+    test -w "$dir"
+  done
+  for file in /etc/caddy/Caddyfile /etc/caddy/decoy-routes.caddy /srv/decoys/index.html; do
+    test -r "$file" && test ! -w "$file"
+  done
+'
 url="https://localhost:${LUREPROXY_PORT}"
 https=(curl --noproxy '*' --silent --show-error --max-time 10 --cacert "$ca")
 truncate -s 1048577 "$scratch/body"
@@ -164,6 +181,19 @@ with sqlite3.connect(scratch / "events.sqlite") as db:
     assert db.execute("SELECT http_ok FROM collection_http_status").fetchone() == (1,)
     assert db.execute("SELECT min_free_mib, database_free_bytes, temporary_free_bytes FROM collection_storage_status").fetchone()[0] == 1
 PY
+# Reuse existing certificate state after migrating root-owned pilot volumes.
+"${compose[@]}" stop proxy
+maintenance=("${compose[@]}" run --rm --no-deps --user 0:0 --cap-add CHOWN
+  --cap-add DAC_OVERRIDE --cap-add FOWNER --entrypoint /bin/sh proxy -ec)
+"${maintenance[@]}" 'chown -R 0:0 /data/caddy /config/caddy'
+"${maintenance[@]}" '
+  for dir in /data/caddy /config/caddy; do
+    test ! -L "$dir"
+    mkdir -p "$dir"
+    chmod 700 "$dir"
+    chown -R 10001:10001 "$dir"
+  done'
+
 # Use small limits to exercise saturation without generating heavy traffic.
 sed -e 's/pilot_connections 128/pilot_connections 2/' \
     -e 's/pilot_limits 200 100 32/pilot_limits 1 2 1/' \
