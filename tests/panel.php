@@ -243,6 +243,8 @@ try {
     $insert->execute(['3', '2026-12-13T15:04:59.999999999Z', 'local', '::1', 'GET', '/admin-old', 200, null]);
     $insert->execute(['4', '2026-12-13T15:05:00.000000000Z', 'local', '::1', 'GET', '/admin-old', 403, 'test-rule']);
     $insert->execute(['5', '2026-12-13T15:00:00.000000000Z', 'other', '::1', 'GET', '/admin-old', 403, 'test-rule']);
+    $insert->execute(['6', '2026-12-13T15:00:01.000000000Z', 'pilot', '::1', 'GET', '/limited', 429, 'pilot-rate']);
+    $insert->execute(['7', '2026-12-13T15:00:02.000000000Z', 'pilot', '::1', 'GET', '/upstream', 429, null]);
     $insert = $db = null;
 
     $groupsUrl = '/?day=2026-12-13&window=5&ip=%3A%3A1&path=admin';
@@ -267,6 +269,9 @@ try {
     expect($request('/?export=json')->getStatusCode() === 401, 'An unauthenticated export was allowed');
     expect($request('/?export=csv', $password, '192.0.2.10')->getStatusCode() === 403, 'A remote export was allowed');
     expect($request('/?export=xml', $password)->getStatusCode() === 400, 'An unsupported export format was accepted');
+    $limited = $request('/?site=pilot&action=blocked&export=json', $password);
+    $limitedRows = json_decode($download($limited), true, flags: JSON_THROW_ON_ERROR);
+    expect(array_column($limitedRows, 'path') === ['/limited'], 'Only proxy 429s should count as blocks');
 
     $groupExport = $request($groupsUrl.'&site=local&export=json', $password);
     expect($groupExport->headers->hasCacheControlDirective('no-store'), 'The export allows caching');

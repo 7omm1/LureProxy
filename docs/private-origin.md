@@ -12,7 +12,17 @@ Use the private base by itself for loopback testing. Both pilot profiles mount t
 
 The private and public profiles budget 1 CPU, 256 MiB of memory, and 128 process or thread slots for the proxy. Use Docker Compose 2.24.4 or later for the public overlay. Both profiles use a 2 s origin dial timeout, a 5 s wait for response headers after sending the request, and 15 s timeouts for individual reads from and writes to the HTTP origin. The client-facing write and idle timeouts are both 30 s.
 
-The request-body budget is 1 MiB. Caddy rejects requests declaring a larger body with HTTP 413. For bodies of unknown size, the cap applies when a handler reads the body. Static decoys serve files without processing the body. Legitimate large uploads and slow responses can fail under these budgets. Concurrent small requests can still exhaust proxy or origin capacity, and container memory exhaustion can trigger a restart.
+The request-body budget is 1 MiB. Caddy rejects requests declaring a larger body with HTTP 413. For bodies of unknown size, the cap applies when a handler reads the body. Static decoys serve files without processing the body. Legitimate large uploads and slow responses can fail under these budgets. Container memory exhaustion can trigger a restart.
+
+### Pilot traffic limits
+
+Rebuild the custom Caddy image when upgrading. In `proxy/Caddyfile.private-origin` and `proxy/Caddyfile.public`, `pilot_connections 128` limits each TCP listener to 128 accepted connections, including idle sockets and TLS handshakes. Additional connections wait in the operating system backlog and may time out. The profiles use HTTP/1.1 and HTTP/2.
+
+`pilot_limits 200 100 32` replenishes a bucket at 200 requests per second, holds up to 100 tokens and allows 32 active requests. The HTTPS site shares this budget across clients, decoys and origin routes, including concurrent HTTP/2 streams. The public HTTP redirect has its own budget. Rejected requests receive HTTP 429 and `Retry-After: 1`. HTTPS access logs identify `pilot-rate` or `pilot-concurrency`. The panel counts these as blocks and excludes upstream 429 responses without a rule ID.
+
+These are initial test settings. A single busy client can consume the shared budget. Tune the three positive integer arguments with representative traffic and repeat `bash tests/private-origin.sh` to check rejection and recovery. Restarting the proxy resets the buckets.
+
+### Running the pilot
 
 For local testing with a separately managed origin, set `LUREPROXY_ORIGIN_NETWORK` to its existing Docker network name and `LUREPROXY_UPSTREAM` to its network hostname and HTTP port (for example, `app:8000`), then use `docker compose -f compose.private-origin.yaml up -d --build`. Before starting Caddy, the Compose configuration validates that the upstream is an ASCII Docker hostname and port from 1 to 65535. URLs, IP addresses, and Caddyfile syntax are rejected. Use only a trusted network and configuration; validation does not establish that the hostname points to the correct origin. Follow the README's local CA verification steps with `docker compose -f compose.private-origin.yaml` in place of `docker compose`. Stop this proxy with `docker compose -f compose.private-origin.yaml down`; the external network and origin remain separately managed.
 

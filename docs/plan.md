@@ -28,7 +28,7 @@ Más adelante, el panel deberá permitir editar el origen, los proxies confiable
 
 Primero voy a agrupar solicitudes por IP y ventana de tiempo para revisar patrones. Con esos datos podré simular una regla sobre tráfico conocido y ver a quién afectaría antes de activarla. Los límites deberán admitir ajustes por ruta, dirección y ventana, con excepciones para redes compartidas. Para IPv6 empezaré por dirección y revisaré si agrupar por prefijo tiene sentido.
 
-Todavía tengo que comprobar si un [módulo de límites para Caddy](https://github.com/mholt/caddy-ratelimit) encaja con el proyecto. La [decisión de publicación](decisiones/0002-publicacion-bloqueos.md) define cómo validar, aplicar y revertir reglas versionadas mediante un socket privado. El proxy responderá con `429` al superar un límite y con `403` cuando una regla deniegue el acceso. Los bloqueos serán temporales, tendrán un motivo visible y podrán levantarse manualmente.
+El [piloto](private-origin.md) admite 128 conexiones por puerto TCP. El sitio HTTPS comparte entre todos los clientes un límite inicial de 200 solicitudes por segundo, ráfagas de 100 y 32 solicitudes simultáneas. Al agotar la tasa o la concurrencia devuelve `429` y registra el motivo. Queda ajustar estos valores con tráfico representativo. La [decisión de publicación](decisiones/0002-publicacion-bloqueos.md) define cómo validar, aplicar y revertir reglas versionadas mediante un socket privado. Las reglas de denegación responden con `403`.
 
 ## Datos y seguridad
 

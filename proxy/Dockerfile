@@ -2,7 +2,7 @@ FROM golang:1.27-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d912
 WORKDIR /src
 COPY caddy-build/go.mod caddy-build/go.sum ./
 RUN go mod download
-COPY caddy-build/main.go ./
+COPY caddy-build/*.go ./
 RUN CGO_ENABLED=0 go build -trimpath -o /caddy .
 
 FROM caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0

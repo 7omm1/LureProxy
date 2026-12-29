@@ -2,6 +2,11 @@
 	admin off
 	acme_ca https://acme-v02.api.letsencrypt.org/directory
 	servers {
+		protocols h1 h2
+		listener_wrappers {
+			pilot_connections 128
+			tls
+		}
 		max_header_size 32KiB
 		timeouts {
 			read_header 5s
@@ -12,7 +17,13 @@
 	}
 }
 
-{$LUREPROXY_DOMAIN} {
+# Declare the redirect listener so it also gets the TCP connection budget.
+http://{$LUREPROXY_DOMAIN} {
+	pilot_limits 200 100 32
+	redir https://{$LUREPROXY_DOMAIN}{uri} 308
+}
+
+https://{$LUREPROXY_DOMAIN} {
 	log {
 		output stdout
 		format filter {
@@ -27,6 +38,7 @@
 	log_append client_ip {http.request.remote.host}
 	log_append method {http.request.method}
 	log_append path {http.request.orig_uri.path}
+	pilot_limits 200 100 32
 	import /etc/caddy/decoy-routes.caddy
 	handle {
 		request_body {

@@ -64,7 +64,7 @@ final class AccessEvents
             $conditions[] = 'instr(path, ?) > 0';
             $values[] = $filters['path'];
         }
-        $blocked = 'status = 403 AND rule_id IS NOT NULL';
+        $blocked = 'status IN (403, 429) AND rule_id IS NOT NULL';
         switch ($filters['action']) {
             case 'blocked':
                 $conditions[] = $blocked;

@@ -28,7 +28,7 @@ Later, the panel should edit origins, trusted proxies, decoys, exclusions and re
 
 Group requests by IP and time window to inspect patterns, then simulate a rule against known traffic before activation. Limits should support path, address and window settings and exceptions for shared networks. Start IPv6 by address and assess grouping by prefix.
 
-Assess whether the [Caddy rate-limit module](https://github.com/mholt/caddy-ratelimit) fits. The [publication decision](decisiones/0002-publicacion-bloqueos.en.md) defines validation, application and rollback of versioned rules over a private socket. The proxy should return `429` for exceeded limits and `403` for deny rules. Blocks should be temporary, explainable and manually removable.
+The [pilot](private-origin.md) accepts 128 connections per TCP listener. All HTTPS clients share an initial budget of 200 requests per second, a burst of 100 and 32 concurrent requests. Exceeding the rate or concurrency budget returns `429` and logs the reason. Tune these values with representative traffic. The [publication decision](decisiones/0002-publicacion-bloqueos.en.md) defines validation, application and rollback of versioned rules over a private socket. Deny rules return `403`.
 
 ## Data and security
 

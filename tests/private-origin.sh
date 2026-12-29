@@ -164,4 +164,33 @@ with sqlite3.connect(scratch / "events.sqlite") as db:
     assert db.execute("SELECT http_ok FROM collection_http_status").fetchone() == (1,)
     assert db.execute("SELECT min_free_mib, database_free_bytes, temporary_free_bytes FROM collection_storage_status").fetchone()[0] == 1
 PY
+# Use small limits to exercise saturation without generating heavy traffic.
+sed -e 's/pilot_connections 128/pilot_connections 2/' \
+    -e 's/pilot_limits 200 100 32/pilot_limits 1 2 1/' \
+    proxy/Caddyfile.private-origin > "$scratch/Caddyfile"
+chmod 644 "$scratch/Caddyfile"
+cat > "$scratch/limits.yaml" <<YAML
+services:
+  proxy:
+    volumes:
+      - $scratch/Caddyfile:/etc/caddy/Caddyfile:ro
+YAML
+"${compose[@]}" -f "$scratch/limits.yaml" up -d --wait
+curl --noproxy '*' --retry 10 --retry-delay 1 --retry-all-errors --max-time 3 \
+  -fsS --cacert "$ca" "$url/" >/dev/null
+sleep 1
+python3 tests/pilot-limits.py "$LUREPROXY_PORT" "$ca"
+python3 events/collect.py --database "$scratch/limits.sqlite" --site limits \
+  --compose-file compose.private-origin.yaml --origin-container "$origin" >/dev/null
+python3 - "$scratch/limits.sqlite" <<'PY'
+import sqlite3
+import sys
+
+with sqlite3.connect(sys.argv[1]) as db:
+    rows = db.execute("SELECT path, rule_id FROM access_events WHERE status = 429").fetchall()
+    assert sorted(rows) == [
+        ("/", "pilot-concurrency"), ("/", "pilot-rate"),
+        ("/admin-old", "pilot-concurrency"), ("/backup.zip", "pilot-rate"),
+    ], rows
+PY
 echo 'Private origin integration passed.'
