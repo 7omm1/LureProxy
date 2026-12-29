@@ -75,15 +75,27 @@ docker network create --internal "$LUREPROXY_ORIGIN_NETWORK" >/dev/null
 docker run -d --name "$origin" --network "$LUREPROXY_ORIGIN_NETWORK" \
   --network-alias private-origin -v "$PWD/examples/server.py:/app/server.py:ro" \
   lureproxy-origin:local python -u /app/server.py >/dev/null
-"${compose[@]}" up -d --build
+# Caddy waits a minute to retry if Pebble is still generating its CA at startup.
+"${compose[@]}" up -d pebble
 pebble_address=$("${compose[@]}" port pebble 15000)
 pebble_port=${pebble_address##*:}
+for attempt in $(seq 1 30); do
+  if curl --noproxy '*' -fsS --max-time 3 --cacert "$scratch/pebble-ca.pem" \
+      --resolve "pebble:${pebble_port}:127.0.0.1" "https://pebble:${pebble_port}/roots/0" \
+      --output "$scratch/root.pem" 2>"$scratch/pebble-error"; then
+    break
+  fi
+  if (( attempt == 30 )); then
+    cat "$scratch/pebble-error" >&2
+    "${compose[@]}" logs pebble >&2
+    exit 1
+  fi
+  sleep 1
+done
+"${compose[@]}" up -d --build proxy
 issued=false
 for attempt in $(seq 1 60); do
-  if curl --noproxy '*' -fsS --max-time 2 --cacert "$scratch/pebble-ca.pem" \
-      --resolve "pebble:${pebble_port}:127.0.0.1" "https://pebble:${pebble_port}/roots/0" \
-      > "$scratch/root.pem" 2>/dev/null &&
-    curl --noproxy '*' -fsS --max-time 3 --cacert "$scratch/root.pem" \
+  if curl --noproxy '*' -fsS --max-time 3 --cacert "$scratch/root.pem" \
       --resolve "site.example.com:${LUREPROXY_PORT}:127.0.0.1" \
       "https://site.example.com:${LUREPROXY_PORT}/" > "$scratch/response" 2>/dev/null; then
     issued=true
