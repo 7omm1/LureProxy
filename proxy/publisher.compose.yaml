@@ -1,5 +1,6 @@
 services:
   proxy:
+    group_add: ["10001"]
     tmpfs:
       - /run/lureproxy:mode=0700
     volumes:
@@ -13,7 +14,15 @@ services:
       - |
         mkdir -p -m 700 /run/lureproxy
         sed 's|admin off|admin unix//run/lureproxy/admin.sock|' /etc/caddy/Caddyfile > /run/lureproxy/base.caddy
-        if [ -f /publisher/current/caddy.json ]; then
+        if ! (cd /publisher); then
+          echo "Cannot traverse /publisher. Run publish.py --prepare-state" >&2
+          exit 1
+        fi
+        if [ -L /publisher/current ] || [ -e /publisher/current ]; then
+          if [ ! -f /publisher/current/caddy.json ] || ! cat /publisher/current/caddy.json >/dev/null; then
+            echo "Cannot read confirmed /publisher/current/caddy.json" >&2
+            exit 1
+          fi
           exec caddy run --config /publisher/current/caddy.json
         fi
         exec caddy run --config /run/lureproxy/base.caddy --adapter caddyfile

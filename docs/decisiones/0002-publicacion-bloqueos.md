@@ -45,10 +45,13 @@ Si el comando de recarga falla, el publicador consulta `GET /config/` por el mis
 
 El overlay es opcional y usa un directorio privado de estado por proyecto. Para un ensayo aislado, crea uno con `mktemp -d` y conserva el mismo valor en `LUREPROXY_PUBLISH_STATE` al publicar y al recrear el contenedor. La primera propuesta usa `base_version: 0`. Las reglas de prueba deben coincidir con la IP de conexión de la sonda dentro del contenedor.
 
+El host necesita `setfacl` y soporte para ACL POSIX. Reserva el GID 10001 para el proxy. Ejecuta `--prepare-state` como usuario del publicador antes del primer arranque y al actualizar un estado existente. Usa un directorio dedicado. La preparación sustituye su ACL de acceso y elimina su ACL predeterminada. El grupo del proxy puede recorrer el directorio de estado y los de versiones y leer la configuración confirmada de Caddy.
+
 ```bash
 export LUREPROXY_PUBLISH_STATE=$(mktemp -d)
 export COMPOSE_PROJECT_NAME=lureproxy-publisher-local
 export LUREPROXY_PORT=18443
+python3 proxy/publish.py --prepare-state
 docker compose -f compose.yaml -f proxy/publisher.compose.yaml up -d
 python3 proxy/publish.py --compose-file compose.yaml \
   --compose-file proxy/publisher.compose.yaml --allow-path / \

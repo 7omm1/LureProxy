@@ -45,10 +45,13 @@ If reload fails, the publisher requests `GET /config/` through the same Unix soc
 
 The optional overlay uses a private state directory per project. For an isolated test, create one with `mktemp -d` and retain its `LUREPROXY_PUBLISH_STATE` value when publishing and recreating the container. The first proposal uses `base_version: 0`. Test rules must match the connection IP of the probe inside the container.
 
+The host needs `setfacl` and POSIX ACL support. Reserve GID 10001 for the proxy. Run `--prepare-state` as the publisher before first startup and when upgrading an existing state directory. Use a dedicated directory. Preparation replaces its access ACL and removes its default ACL. The proxy group can traverse the state and snapshot directories and read the confirmed Caddy configuration.
+
 ```bash
 export LUREPROXY_PUBLISH_STATE=$(mktemp -d)
 export COMPOSE_PROJECT_NAME=lureproxy-publisher-local
 export LUREPROXY_PORT=18443
+python3 proxy/publish.py --prepare-state
 docker compose -f compose.yaml -f proxy/publisher.compose.yaml up -d
 python3 proxy/publish.py --compose-file compose.yaml \
   --compose-file proxy/publisher.compose.yaml --allow-path / \

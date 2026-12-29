@@ -34,6 +34,12 @@ jobs:
         run: LUREPROXY_TEST_RENEWAL=1 bash tests/acme-local.sh
       - name: Exercise log rotation
         run: ./tests/log-rotation.sh
+      - name: Install POSIX ACL tools for the publisher
+        run: |
+          if ! command -v setfacl; then
+            sudo apt-get update
+            sudo apt-get install -y acl
+          fi
       - name: Exercise reload, rollback, expiration, and restart recovery
         run: bash tests/reload.sh
   panel:

@@ -13,6 +13,13 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# Simulate an inherited grant masked by the private directory mode.
+setfacl -m 'g:10002:rwx,m::---,d:g:10002:rwx' "$LUREPROXY_PUBLISH_STATE"
+python3 proxy/publish.py --prepare-state
+if getfacl -cn "$LUREPROXY_PUBLISH_STATE" | grep -q 'group:10002:'; then
+  echo 'Publisher state retained an unrelated ACL grant' >&2
+  exit 1
+fi
 "${compose[@]}" up -d
 status() {
   local expected=$1 path=$2 output
@@ -41,7 +48,8 @@ verify_tls() {
 }
 verify_tls
 
-"${compose[@]}" exec -T proxy sh -ec '
+write_blocked_config() {
+  "${compose[@]}" exec -T proxy sh -ec '
   awk '"'"'$1 == "import" && $2 == "/etc/caddy/decoy-routes.caddy" {
     while ((getline line < "/dev/stdin") > 0) print line
   } { print }'"'"' \
@@ -56,6 +64,7 @@ verify_tls
 		respond 403
 	}
 CADDY
+}
 
 validate() {
   "${compose[@]}" exec -T proxy caddy validate --adapter caddyfile --config "/run/lureproxy/$1.caddy"
@@ -64,6 +73,7 @@ reload() {
   "${compose[@]}" exec -T proxy timeout 10 caddy reload --adapter caddyfile \
     --address unix//run/lureproxy/admin.sock --config "/run/lureproxy/$1.caddy"
 }
+write_blocked_config
 validate blocked
 reload blocked
 status 403 /reload-check
@@ -90,7 +100,7 @@ status 200 /reload-check
 
 publisher=(python3 proxy/publish.py --compose-file compose.yaml --compose-file "$overlay")
 publish=("${publisher[@]}" --allow-path / --block-path /reload-check)
-expires_at=$(( $(date +%s) + 25 ))
+expires_at=$(( $(date +%s) + 40 ))
 proposal=$(cat <<JSON
 {
   "base_version": 0,
@@ -198,12 +208,26 @@ printf '%s\n' applied > "$LUREPROXY_PUBLISH_STATE/lost-reload"
 [[ ! -e "$LUREPROXY_PUBLISH_STATE/lost-reload" ]]
 status 403 /reload-check
 
+# Restart while the confirmed version still blocks loopback.
+"${compose[@]}" restart proxy
+wait_for_proxy
+if (( $(date +%s) >= expires_at )); then
+  echo "Rule expired before the restart check" >&2
+  exit 1
+fi
+status 403 /reload-check
+"${compose[@]}" exec -T --user 10001:10001 proxy sh -ec '
+  cat /publisher/current/caddy.json >/dev/null
+  test ! -r /publisher/current/proposal.json
+'
+
 # Caddy must stop enforcing the rule when it expires without another reload.
 while (( $(date +%s) < expires_at )); do
   sleep 1
 done
 status 200 /reload-check
 # Simulate an unconfirmed reload before the next container startup.
+write_blocked_config
 reload blocked
 status 403 /reload-check
 "${compose[@]}" up -d --force-recreate --no-deps proxy
@@ -223,4 +247,23 @@ import sys
 record = json.loads((Path(sys.argv[1]) / "current" / "proposal.json").read_text())
 assert record["rollback_to"] == 1 and record["rules"] == [], record
 PY
+expect_startup_failure() {
+  local startup
+  if startup=$(timeout 15 "${compose[@]}" run --rm --no-deps -T proxy 2>&1); then
+    echo 'Proxy started with an unreadable confirmed configuration' >&2
+    exit 1
+  fi
+  if [[ "$startup" != *"$1"* ]]; then
+    printf 'Unexpected startup failure:\n%s\n' "$startup" >&2
+    exit 1
+  fi
+}
+
+# A confirmed but inaccessible configuration must never start the base server.
+chmod 600 "$LUREPROXY_PUBLISH_STATE/current/caddy.json"
+expect_startup_failure 'Cannot read confirmed /publisher/current/caddy.json'
+chmod 700 "$LUREPROXY_PUBLISH_STATE"
+expect_startup_failure 'Cannot traverse /publisher'
+python3 proxy/publish.py --prepare-state
+"${compose[@]}" exec -T proxy cat /publisher/current/caddy.json >/dev/null
 echo 'Reload, rollback, rule expiration, and restart recovery tests passed.'

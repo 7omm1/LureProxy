@@ -63,10 +63,47 @@ def probe(compose, path, expected):
         raise RuntimeError(f"expected HTTP {expected} for {path}, got {codes or 'no response'}")
 
 
+def grant_proxy_access(path, permissions):
+    # Recalculating the mask on an existing ACL can revive unrelated grants.
+    owner = "rwx" if path.is_dir() else "rw-"
+    acl = f"u::{owner},g::---,g:10001:{permissions},o::---"
+    subprocess.run(["setfacl", "--set", acl, path], check=True)
+    if path.is_dir():
+        subprocess.run(["setfacl", "--remove-default", path], check=True)
+
+
+def prepare_snapshot(directory):
+    config = directory / "caddy.json"
+    if directory.is_symlink() or config.is_symlink() or not config.is_file():
+        raise ValueError("invalid confirmed snapshot")
+    (directory / "proposal.json").chmod(0o600, follow_symlinks=False)
+    result = directory / "result"
+    if result.exists():
+        result.chmod(0o600, follow_symlinks=False)
+    grant_proxy_access(config, "r--")
+    grant_proxy_access(directory, "--x")
+
+
+def prepare_state(state):
+    state.mkdir(mode=0o700, exist_ok=True)
+    if state.is_symlink():
+        raise ValueError("state must be a real directory")
+    current = state / "current"
+    if current.is_symlink():
+        target = os.readlink(current)
+        if not re.fullmatch(r"v[0-9]+-[a-z0-9_]+", target):
+            raise ValueError("invalid current target")
+        prepare_snapshot(state / target)
+    elif current.exists():
+        raise ValueError("current must be a symlink")
+    grant_proxy_access(state, "--x")
+
+
 def snapshot(state, version, config, proposal):
     directory = Path(tempfile.mkdtemp(prefix=f"v{version}-", dir=state))
     (directory / "caddy.json").write_text(config, encoding="utf-8")
     (directory / "proposal.json").write_text(json.dumps(proposal) + "\n", encoding="utf-8")
+    prepare_snapshot(directory)
     return directory
 
 
@@ -182,8 +219,9 @@ def publish(compose, state, proposal, allowed, blocked, rollback_to=None, submis
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--compose-file", action="append", required=True)
-    parser.add_argument("--allow-path", required=True)
+    parser.add_argument("--prepare-state", action="store_true", help="grant proxy access before Compose startup")
+    parser.add_argument("--compose-file", action="append")
+    parser.add_argument("--allow-path")
     parser.add_argument("--block-path")
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--rollback-to", type=int, help="republish the unexpired rules of a confirmed version")
@@ -194,6 +232,15 @@ def main():
     state = os.environ.get("LUREPROXY_PUBLISH_STATE")
     if not state or not Path(state).is_absolute():
         parser.error("LUREPROXY_PUBLISH_STATE must name an absolute directory")
+    os.umask(0o077)
+    if args.prepare_state:
+        try:
+            prepare_state(Path(state))
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            sys.exit(f"State preparation failed: {error}")
+        return
+    if not args.compose_file or not args.allow_path:
+        parser.error("publication requires --compose-file and --allow-path")
     for path in (args.allow_path, args.block_path):
         if path is not None and not LITERAL_PATH.fullmatch(path):
             parser.error("probe paths must be literal URL paths")
