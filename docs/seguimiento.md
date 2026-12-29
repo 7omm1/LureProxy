@@ -6,6 +6,21 @@
 
 La demo local de [v0.3.0 en preparación](release-v0.3.0.md) usa Docker Compose. La compilación propia de Caddy 2.11.9 escucha en `127.0.0.1`, reenvía tráfico a un origen de ejemplo y responde a tres señuelos: `/admin-old`, `/backup.zip` y `/.env`. El panel local permite consultar los accesos y el publicador de bloqueos se ensaya por separado. Las versiones indicadas en cada medición corresponden al momento en que se ejecutó.
 
+## VoluntMatch en la red privada de Docker
+
+El 28 de diciembre de 2026 (hora de Perú) probé LureProxy `3aba262` con el [perfil de origen privado](private-origin.md), Caddy 2.11.9 y una copia temporal de `voluntmatch-public` en `e594671`. El servidor de desarrollo de PHP 8.5.14 usó SQLite recién migrada, una cuenta de prueba y correo en memoria. Solo el proxy publicó un puerto, en `127.0.0.1:19443`. Las comprobaciones de topología Docker y resolución del origen pasaron antes y después de reiniciar el proxy. HTTPS siguió validándose con la CA local original tras el reinicio. Quedan pendientes el aislamiento externo por IPv4 e IPv6 y la emisión del certificado público.
+
+Las seis rutas públicas de la medición respondieron 200. Tras iniciar sesión, el panel de administración respondió 200 y después del cierre de sesión devolvió una redirección. La cookie de sesión conservó `Secure`, `HttpOnly` y `SameSite=Lax`. El formulario de contacto aceptó el token CSRF y mostró la confirmación. Los tres señuelos entregaron su página estática. Un POST de 1 MiB más un byte recibió 413. Los registros capturados del proxy omitieron el correo, la contraseña, el mensaje y el token CSRF de prueba.
+
+Desde el espacio de red del proxy, un cliente alternó HTTP directo y HTTPS por LureProxy con una conexión nueva por solicitud. Cada serie incluyó seis solicitudes de calentamiento y luego 120 GET secuenciales que recorrieron `/`, `/login`, `/contacto`, `/politica-privacidad`, `/oportunidades` y `/ongs`. Todas recibieron 200.
+
+| Acceso a VoluntMatch | p50 (ms) | p95 (ms) | p99 (ms) |
+| --- | ---: | ---: | ---: |
+| HTTP directo | 10,536 | 22,121 | 34,664 |
+| HTTPS por LureProxy | 13,959 | 28,745 | 35,631 |
+
+La diferencia de 6,624 ms en p95 incluye TLS. Los máximos de tres muestras del proxy fueron 7,03 % de CPU y 22 MiB de memoria. Esta tanda breve y secuencial solo mide latencia local. Tras guardar una copia de 19 eventos, dejé en pausa el recolector. Al reanudar la captura desde la copia restaurada, importó las 126 solicitudes que pasaron por el proxy, incluido el calentamiento. Una segunda lectura añadió cero filas.
+
 ## Qué comprobé
 
 - **Verificación del commit `7edd13a`.** La [ejecución de CI](https://github.com/7omm1/LureProxy/actions/runs/49446204394) terminó correctamente, incluidas las pruebas y los análisis configurados en el flujo. El 17 de diciembre de 2026 también pasaron localmente las pruebas unitarias de Python, integración básica, compatibilidad con el origen, rotación de logs, recarga con reversión y panel. La extensión `pdo_sqlite` estaba instalada pero deshabilitada; se activó para ejecutar PHP, sin cambiar la configuración del sistema.
