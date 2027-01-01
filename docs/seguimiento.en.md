@@ -6,6 +6,10 @@
 
 The local demo for [v0.3.0 in preparation](release-v0.3.0.md) (Spanish) uses Docker Compose. The custom Caddy 2.11.9 build listens on `127.0.0.1`, forwards to an example origin, and serves three decoys: `/admin-old`, `/backup.zip`, and `/.env`. The local panel displays accesses and the block publisher is tested separately. Version references in each measurement describe the test when recorded.
 
+## Local pilot configuration rollback
+
+On January 1, 2027, `bash tests/private-origin.sh` (`7b2efc8`) passed with the example origin. Reduced limits yielded four 429 responses in SQLite, two each for rate and concurrency. Removing the override and recreating the proxy produced a different container ID and restored the original Caddyfile byte for byte. Docker topology checks passed. HTTPS requests to the origin and all three decoys validated against the initial local CA. Full deployment rollback on a clean host, external IPv4 and IPv6 isolation, and public certificate issuance remain unverified.
+
 ## VoluntMatch on the private Docker network
 
 On December 28, 2026 (Peru), LureProxy `3aba262` ran with the [private origin profile](private-origin.md), Caddy 2.11.9 and a temporary copy of `voluntmatch-public` at `e594671`. The PHP 8.5.14 development server used a freshly migrated SQLite database, a test account and in-memory mail. Only the proxy published a port, on `127.0.0.1:19443`. The Docker topology and upstream resolution checks passed before and after a proxy restart. HTTPS still validated against the original local CA after restart. External IPv4 and IPv6 isolation and public certificate issuance remain unverified.
