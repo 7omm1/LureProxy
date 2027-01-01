@@ -256,5 +256,20 @@ if [[ "${LUREPROXY_TEST_RECREATE:-0}" == 1 ]]; then
       --proxy "$next_id" --origin "$origin"
     restored_id=$next_id
   done
+
+  # Use a disposable file mount. Keep its inode when changing the trial header.
+  cp proxy/Caddyfile.private-origin "$scratch/Caddyfile"
+  "${compose[@]}" -f "$scratch/limits.yaml" up -d --wait proxy
+  reload_id=$("${compose[@]}" ps -q proxy)
+  "${https[@]}" --fail --retry 10 --retry-delay 1 --retry-all-errors "$url/" >/dev/null
+  for trial in 1 2 3; do
+    sed "/tls internal/a\    header X-Pilot-Trial $trial" proxy/Caddyfile.private-origin > "$scratch/Caddyfile"
+    "${compose[@]}" exec -T proxy caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile
+    python3 tests/measure-recreation.py "$LUREPROXY_PORT" "$ca" "$trial"
+    [[ "$("${compose[@]}" ps -q proxy)" == "$reload_id" ]]
+    [[ "$(docker inspect --format '{{.RestartCount}}' "$reload_id")" == 0 ]]
+    python3 proxy/check_private_origin.py --network "$LUREPROXY_ORIGIN_NETWORK" \
+      --proxy "$reload_id" --origin "$origin"
+  done
 fi
 echo 'Private origin integration passed, including configuration rollback with the original CA.'
