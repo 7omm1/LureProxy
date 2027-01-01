@@ -2,6 +2,20 @@
 
 [English](plan.en.md)
 
+## Dirección de producto
+
+La primera dirección comercial elegida es una herramienta autohospedada para desarrolladores y administradores de sitios pequeños. El objetivo es que puedan instalar LureProxy en su propia infraestructura, observar accesos a rutas señuelo y revisar señales de tráfico sospechoso sin modificar su aplicación. Una visita a un señuelo no demuestra por sí sola una intrusión.
+
+La prioridad inicial es validar el producto para un sitio, con una instalación y operación confiables. Se evaluarán soporte, instalación o mantenimiento como posibles servicios de pago según las necesidades de los usuarios; el modelo de ingresos aún no está validado. La gestión de varios clientes y el servicio gestionado quedan como posibilidades futuras, no como requisitos iniciales. VoluntMatch puede servir como caso de prueba; la integración con Railway depende de que el piloto o los usuarios la necesiten.
+
+LureProxy sigue siendo experimental: antes de usarlo con tráfico real deben completarse las verificaciones del piloto y no debe presentarse como protección integral ni mitigación de DDoS volumétrico.
+
+### Siguiente hito propuesto
+
+Ensayar una instalación limpia de v0.3.0 con Docker Compose en un host Linux de pruebas, con un solo origen y el ingreso cerrado. Usar una copia de VoluntMatch con datos ficticios como candidata. Registrar el commit probado, el procedimiento y los resultados en [Seguimiento](seguimiento.md).
+
+El ensayo debe verificar que HTTPS y los tres señuelos funcionan, que el origen queda aislado desde fuera por IPv4 e IPv6, que el proxy conserva el estado TLS tras recrearse y que el operador puede revertir el despliegue. La emisión con una CA pública queda para una ventana controlada posterior, según las [notas de v0.3.0](release-v0.3.0.md).
+
 ## Qué quiero resolver
 
 Quiero poder poner LureProxy delante de un sitio pequeño y ver qué tráfico automatizado recibe sin tener que tocar la aplicación. Si alguien visita una ruta que el sitio nunca ha ofrecido, como `/admin-old`, quiero ver cuándo ocurrió, qué dirección observó el proxy y si hubo más solicitudes parecidas. Si más adelante una regla bloquea tráfico, necesito poder entender por qué y revertirla desde el panel.

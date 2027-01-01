@@ -2,6 +2,12 @@
 
 [Español](plan.md)
 
+## Proposed next milestone
+
+Rehearse a clean v0.3.0 Docker Compose installation on a Linux test host with a single origin and ingress closed. A copy of VoluntMatch with fictional data is the candidate origin. Record the tested commit, procedure, and results in [Progress](seguimiento.en.md).
+
+The rehearsal should verify HTTPS and all three decoys, external origin isolation over IPv4 and IPv6, TLS state persistence after proxy recreation, and operator rollback. Public CA issuance follows in a controlled window as described in the [v0.3.0 notes](release-v0.3.0.md).
+
 ## Problem
 
 The aim is to place LureProxy in front of a small site and observe automated traffic without changing the application. A visit to a path the site never offered, such as `/admin-old`, should show when it happened, the address observed by the proxy, and related requests. If a rule later blocks traffic, the operator must understand why and be able to revert it from the panel.
