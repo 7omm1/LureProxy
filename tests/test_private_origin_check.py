@@ -5,7 +5,44 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "proxy"))
-from check_private_origin import check, check_resolution, upstream_host
+from check_private_origin import check, check_resolution, check_runtime, upstream_host
+
+
+class PilotRuntimeTest(unittest.TestCase):
+    def setUp(self):
+        self.proxy = {
+            "Config": {"User": "10001:10001"},
+            "HostConfig": {
+                "Privileged": False, "CapAdd": None, "CapDrop": ["ALL"],
+                "ReadonlyRootfs": True, "SecurityOpt": ["no-new-privileges:true"],
+                "Sysctls": {"net.ipv4.ip_unprivileged_port_start": "80"},
+                "NanoCpus": 1_000_000_000, "Memory": 268435456, "PidsLimit": 128,
+            },
+        }
+
+    def test_accepts_pilot_settings(self):
+        self.assertEqual(check_runtime(self.proxy), [])
+
+    def test_rejects_root_and_missing_user(self):
+        for user in ("0:0", "10001:0", ""):
+            with self.subTest(user=user):
+                self.proxy["Config"]["User"] = user
+                self.assertTrue(check_runtime(self.proxy))
+
+    def test_rejects_each_runtime_deviation(self):
+        for key, value in (
+            ("Privileged", True), ("CapAdd", ["NET_BIND_SERVICE"]), ("CapDrop", []),
+            ("ReadonlyRootfs", False), ("SecurityOpt", ["no-new-privileges:false"]),
+            ("Sysctls", {"net.ipv4.ip_unprivileged_port_start": "0"}),
+            ("NanoCpus", 0), ("Memory", 0), ("PidsLimit", -1),
+        ):
+            with self.subTest(key=key):
+                proxy = deepcopy(self.proxy)
+                proxy["HostConfig"][key] = value
+                self.assertEqual(len(check_runtime(proxy)), 1)
+                if key != "CapAdd":
+                    del proxy["HostConfig"][key]
+                    self.assertTrue(check_runtime(proxy))
 
 
 class PrivateOriginCheckTest(unittest.TestCase):
