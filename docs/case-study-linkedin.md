@@ -33,3 +33,19 @@ La prueba usó un sitio de ejemplo en localhost. El siguiente paso es repetir el
 https://github.com/7omm1/LureProxy
 
 #Ciberseguridad #Docker #DevOps
+
+## LinkedIn draft in Spanish · VoluntMatch
+
+Si abro un formulario y alguien recrea el proxy antes de que termine de escribir, ¿mi aplicación todavía reconoce la sesión?
+
+Lo probé en local con LureProxy y una copia de VoluntMatch, una aplicación Laravel. Abrí el formulario de contacto, guardé la cookie y tomé el token CSRF como referencia. Después abrí otra sesión para comprobar que recibía un token distinto.
+
+Recreé el contenedor de Caddy con Docker Compose y dejé Laravel en ejecución. Al volver al formulario con la primera cookie, recuperé el mismo token. HTTPS también siguió validando con la autoridad certificadora original.
+
+Las seis rutas públicas que probé devolvieron 200 antes y después del cambio. Los tres señuelos siguieron sirviendo su contenido.
+
+La sesión anónima sobrevivió. Todavía queda una pregunta distinta para el próximo ensayo. ¿Qué pasa con una solicitud que ya estaba en curso cuando se detuvo el proxy?
+
+https://github.com/7omm1/LureProxy
+
+#Laravel #Docker #Caddy
