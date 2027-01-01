@@ -10,7 +10,17 @@ La prioridad inicial es validar el producto para un sitio, con una instalación 
 
 LureProxy sigue siendo experimental: antes de usarlo con tráfico real deben completarse las verificaciones del piloto y no debe presentarse como protección integral ni mitigación de DDoS volumétrico.
 
-### Siguiente hito propuesto
+### Siguiente paso · Recarga segura de Caddy
+
+Automatizar la recarga con `SIGUSR1` en el piloto privado, manteniendo desactivada la API administrativa. En el [ensayo local](seguimiento.md#recarga-de-caddy-frente-a-recreación) respondieron las 252 solicitudes durante las recargas. Queda probar cómo se recupera el servicio cuando falla un cambio.
+
+- [ ] Guardar la última configuración verificada y validar la candidata con `caddy validate` antes de aplicarla.
+- [ ] Probar que una configuración inválida se rechaza sin modificar el archivo activo ni enviar la señal.
+- [ ] Tras la recarga, confirmar por HTTPS el cambio esperado, la respuesta del origen y los tres señuelos, sin reiniciar el contenedor.
+- [ ] Simular un cambio válido que falle las comprobaciones. Restaurar automáticamente la configuración anterior, recargarla y verificar la recuperación. Avisar al operador si falla la reversión.
+- [ ] Medir si se conservan los límites de conexiones, tasa y concurrencia con tráfico en curso. Comprobar si se reinicia el presupuesto de ráfaga y registrar los resultados en [Seguimiento](seguimiento.md).
+
+### Hito posterior · Instalación limpia
 
 Ensayar una instalación limpia de v0.3.0 con Docker Compose en un host Linux de pruebas, con un solo origen y el ingreso cerrado. Usar una copia de VoluntMatch con datos ficticios como candidata. Registrar el commit probado, el procedimiento y los resultados en [Seguimiento](seguimiento.md).
 

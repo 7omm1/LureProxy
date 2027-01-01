@@ -2,7 +2,17 @@
 
 [Español](plan.md)
 
-## Proposed next milestone
+## Next step · Safe Caddy reloads
+
+Automate `SIGUSR1` reloads in the private pilot with the admin API disabled. All 252 requests succeeded during reloads in the [local comparison](seguimiento.en.md#caddy-reload-versus-recreation). Recovery from a failed change remains untested.
+
+- [ ] Save the last verified configuration and run `caddy validate` on the candidate before applying it.
+- [ ] Verify that an invalid candidate leaves the active file untouched and sends no signal.
+- [ ] After reload, confirm the expected change, origin response and all three decoys over HTTPS without a container restart.
+- [ ] Simulate a valid change that fails these checks. Automatically restore and reload the previous configuration, verify recovery and alert the operator if rollback fails.
+- [ ] Measure whether connection, rate and concurrency limits hold during reload under active traffic. Check whether the burst budget resets and record results in [Progress](seguimiento.en.md).
+
+## Following milestone · Clean installation
 
 Rehearse a clean v0.3.0 Docker Compose installation on a Linux test host with a single origin and ingress closed. A copy of VoluntMatch with fictional data is the candidate origin. Record the tested commit, procedure, and results in [Progress](seguimiento.en.md).
 
