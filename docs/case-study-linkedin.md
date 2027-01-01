@@ -49,3 +49,21 @@ La sesión anónima sobrevivió. Todavía queda una pregunta distinta para el pr
 https://github.com/7omm1/LureProxy
 
 #Laravel #Docker #Caddy
+
+## LinkedIn draft in Spanish · Recreating a single proxy
+
+Las tres descargas terminaron bien. Durante la misma prueba, 205 solicitudes nuevas fallaron.
+
+En mi ensayo anterior con LureProxy comprobé que una sesión de Laravel sobrevivía al reemplazo del proxy. Esta vez quería saber qué vería alguien que intentara entrar al sitio justo durante el cambio.
+
+Preparé un servidor local que enviaba 64 KiB y esperaba tres segundos antes de entregar los últimos cuatro bytes. En cuanto el cliente recibía el primer KiB, recreaba el contenedor de Caddy con Docker Compose. Mientras tanto, otro cliente abría conexiones HTTPS nuevas, con una pausa de 50 ms entre intentos.
+
+Repetí el ensayo tres veces. Las descargas llegaron completas, incluidos los últimos cuatro bytes. Pero entre dos respuestas correctas de las conexiones nuevas llegué a medir 4,25 segundos.
+
+Esa cifra incluye la latencia y el intervalo de medición. Las 205 solicitudes fueron sintéticas. Lo que me llevo para el piloto es una decisión operativa concreta. Mientras tenga una sola instancia del proxy, voy a programar una ventana de mantenimiento para reemplazarla.
+
+¿Cómo prueban en sus despliegues qué pasa con las conexiones nuevas mientras terminan las anteriores?
+
+https://github.com/7omm1/LureProxy
+
+#Docker #Caddy #DevOps
