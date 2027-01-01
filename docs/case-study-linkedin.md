@@ -67,3 +67,24 @@ Esa cifra incluye la latencia y el intervalo de medición. Las 205 solicitudes f
 https://github.com/7omm1/LureProxy
 
 #Docker #Caddy #DevOps
+
+## LinkedIn draft in Spanish · Reload versus recreation
+
+¿Hace falta reemplazar todo el contenedor para cambiar una cabecera HTTP?
+
+En LureProxy comparé dos operaciones mientras una descarga seguía en curso. Primero recreé el contenedor de Caddy con Docker Compose. Después probé a recargar el Caddyfile con SIGUSR1, manteniendo desactivada la API administrativa.
+
+Repetí cada operación tres veces en localhost. Durante al menos cinco segundos por intento, un cliente abrió conexiones HTTPS nuevas con pausas de 50 ms.
+
+Las seis descargas terminaron completas. La diferencia apareció al intentar abrir conexiones nuevas.
+
+• Al recrear el contenedor, fallaron 188 de 258 solicitudes.
+• Al recargar la configuración, respondieron correctamente las 252 solicitudes.
+
+¿Cómo comprobé que la recarga había funcionado? Cambié el valor de una cabecera en cada intento y lo leí en la respuesta HTTPS. El contenedor conservó su ID y el contador de reinicios siguió en cero.
+
+El muestreo podría pasar por alto cortes breves. Para cambios de configuración compatibles, ya tengo una alternativa que puedo seguir probando. Para actualizar la imagen del proxy, sigo reservando una ventana de mantenimiento.
+
+https://github.com/7omm1/LureProxy
+
+#Docker #Caddy #DevOps
