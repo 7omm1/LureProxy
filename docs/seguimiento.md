@@ -6,6 +6,18 @@
 
 La demo local de [v0.3.0 en preparación](release-v0.3.0.md) usa Docker Compose. La compilación propia de Caddy 2.11.9 escucha en `127.0.0.1`, reenvía tráfico a un origen de ejemplo y responde a tres señuelos: `/admin-old`, `/backup.zip` y `/.env`. El panel local permite consultar los accesos y el publicador de bloqueos se ensaya por separado. Las versiones indicadas en cada medición corresponden al momento en que se ejecutó.
 
+## Solicitudes durante la recreación del proxy
+
+El 1 de enero de 2027 ejecuté `LUREPROXY_TEST_RECREATE=1 bash tests/private-origin.sh` con el [ensayo de a5f15ef](private-origin.md#measure-interruptions-during-proxy-replacement). El origen local esperó tres segundos antes de enviar los últimos cuatro bytes. Las tres respuestas en curso llegaron completas. Cada contenedor nuevo pasó los controles de Docker y HTTPS validó con la CA original.
+
+| Intento | Solicitudes nuevas fallidas | Mayor intervalo entre éxitos (ms) | Hasta confirmar HTTPS tras Compose (ms) |
+| --- | ---: | ---: | ---: |
+| 1 | 63 | 3404,1 | 4255,4 |
+| 2 | 72 | 3869,3 | 4650,1 |
+| 3 | 70 | 4245,4 | 4661,9 |
+
+El último tiempo se mide desde el inicio de la recreación. Los intervalos incluyen la latencia y pausas de 50 ms entre solicitudes. Conviene programar una ventana de mantenimiento para reemplazar el único proxy. Queda por medir el impacto con tráfico representativo.
+
 ## Continuidad de sesión con VoluntMatch
 
 El 1 de enero de 2027 pasó el [ensayo local](private-origin.md#optional-voluntmatch-rehearsal) de `7564094` sobre LureProxy `ccce639` con VoluntMatch `e594671`. Antes y después de recrear solo el proxy, las seis rutas públicas devolvieron 200, los tres señuelos sirvieron su contenido y pasaron los controles de Docker. HTTPS validó con la CA original. Al reutilizar la cookie anónima de /contacto se recuperó el mismo token CSRF. Otra sesión recibió uno distinto. El origen siguió activo. Quedan pendientes el ensayo en un host limpio y la verificación externa.

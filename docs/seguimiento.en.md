@@ -6,6 +6,18 @@
 
 The local demo for [v0.3.0 in preparation](release-v0.3.0.md) (Spanish) uses Docker Compose. The custom Caddy 2.11.9 build listens on `127.0.0.1`, forwards to an example origin, and serves three decoys: `/admin-old`, `/backup.zip`, and `/.env`. The local panel displays accesses and the block publisher is tested separately. Version references in each measurement describe the test when recorded.
 
+## Requests during proxy recreation
+
+On January 1, 2027, `LUREPROXY_TEST_RECREATE=1 bash tests/private-origin.sh` ran the [a5f15ef rehearsal](private-origin.md#measure-interruptions-during-proxy-replacement). The local origin delayed the final four bytes by three seconds. All three in-flight responses arrived intact. Each replacement passed Docker checks and HTTPS validation with the original CA.
+
+| Trial | Failed new requests | Longest gap between successes (ms) | HTTPS confirmed after Compose (ms) |
+| --- | ---: | ---: | ---: |
+| 1 | 63 | 3404.1 | 4255.4 |
+| 2 | 72 | 3869.3 | 4650.1 |
+| 3 | 70 | 4245.4 | 4661.9 |
+
+The last column measures elapsed time from the start of recreation. Gaps include latency and 50 ms pauses between requests. Schedule a maintenance window for single-proxy replacements. Representative traffic remains untested.
+
 ## VoluntMatch session continuity
 
 On January 1, 2027, the [local rehearsal](private-origin.md#optional-voluntmatch-rehearsal) added in `7564094` passed on LureProxy `ccce639` with VoluntMatch `e594671`. Before and after recreating only the proxy, six public routes returned 200, three decoys served their content and Docker checks passed. HTTPS validated with the original CA. Reusing the anonymous /contacto cookie recovered the same CSRF token. An independent session received a different token. The origin stayed up. A clean host rehearsal and external verification remain pending.
