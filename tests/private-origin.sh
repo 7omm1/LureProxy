@@ -57,6 +57,16 @@ from server import Handler, ThreadingHTTPServer
 
 class SlowOrigin(Handler):
     def do_GET(self):
+        if self.path == "/stream":
+            prefix = b"x" * 65536
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(prefix) + 4))
+            self.end_headers()
+            self.wfile.write(prefix)
+            self.wfile.flush()
+            sleep(3)
+            self.wfile.write(b"done")
+            return
         if self.path == "/slow-headers":
             sleep(30)
             self.send_response(204)
@@ -237,4 +247,14 @@ python3 proxy/check_private_origin.py --network "$LUREPROXY_ORIGIN_NETWORK" \
 for path in /admin-old /backup.zip /.env; do
   "${https[@]}" --fail "$url$path" | grep -Fq 'The requested resource is unavailable.'
 done
+if [[ "${LUREPROXY_TEST_RECREATE:-0}" == 1 ]]; then
+  for trial in 1 2 3; do
+    python3 tests/measure-recreation.py "$LUREPROXY_PORT" "$ca"
+    next_id=$("${compose[@]}" ps -q proxy)
+    [[ -n "$next_id" && "$next_id" != "$restored_id" ]]
+    python3 proxy/check_private_origin.py --network "$LUREPROXY_ORIGIN_NETWORK" \
+      --proxy "$next_id" --origin "$origin"
+    restored_id=$next_id
+  done
+fi
 echo 'Private origin integration passed, including configuration rollback with the original CA.'
