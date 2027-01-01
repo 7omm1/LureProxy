@@ -1,4 +1,4 @@
-"""Check Docker topology for the experimental private-origin configuration."""
+"""Check Docker topology and pilot runtime settings for the experimental private-origin configuration."""
 
 import argparse
 import ipaddress
@@ -85,6 +85,27 @@ def check(network, proxy, origin, members):
     return errors
 
 
+def check_runtime(proxy):
+    """Check the pilot settings reported by Docker after container creation."""
+    host = proxy["HostConfig"]
+    errors = []
+    if proxy["Config"].get("User") != "10001:10001":
+        errors.append("Proxy must run as 10001:10001")
+    if host.get("Privileged") is not False or host.get("CapAdd") or "ALL" not in (host.get("CapDrop") or []):
+        errors.append("Proxy must be unprivileged and drop all capabilities")
+    if host.get("ReadonlyRootfs") is not True:
+        errors.append("Proxy root filesystem must be read-only")
+    if not {"no-new-privileges", "no-new-privileges:true", "no-new-privileges=true"}.intersection(
+            host.get("SecurityOpt") or []):
+        errors.append("Proxy must enable no-new-privileges")
+    if (host.get("Sysctls") or {}).get("net.ipv4.ip_unprivileged_port_start") != "80":
+        errors.append("Proxy unprivileged port range must start at 80")
+    for key, expected in (("NanoCpus", 1_000_000_000), ("Memory", 256 * 1024**2), ("PidsLimit", 128)):
+        if host.get(key) != expected:
+            errors.append(f"Proxy {key} must equal {expected}")
+    return errors
+
+
 def check_resolution(network, proxy, origin):
     host = upstream_host(proxy)
     endpoint = origin["NetworkSettings"]["Networks"][network["Name"]]
@@ -115,16 +136,17 @@ def main():
         origin = inspect("container", args.origin)
         members = [inspect("container", container_id) for container_id in (network.get("Containers") or {})]
         errors = check(network, proxy, origin, members)
+        errors.extend(check_runtime(proxy))
         if not errors:
             check_resolution(network, proxy, origin)
     except (RuntimeError, KeyError, AttributeError, TypeError, ValueError) as error:
-        print(f"Topology check failed: {error}", file=sys.stderr)
+        print(f"Pilot check failed: {error}", file=sys.stderr)
         return 1
     if errors:
         for error in errors:
             print(f"FAIL: {error}", file=sys.stderr)
         return 1
-    print("Docker private-origin topology checks passed; external reachability remains unverified.")
+    print("Docker private-origin topology and runtime settings passed; external reachability remains unverified.")
     return 0
 
 
