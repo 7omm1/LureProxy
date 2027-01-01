@@ -15,3 +15,21 @@ I used `go mod why -m` to trace v3 back to `caddypki` through Smallstep. LurePro
 Updating `go.step.sm/crypto` alone failed to compile because of an API incompatibility. Pairing version 0.96.0 with a pinned `smallstep/certificates` commit that adapted its calls to `go-jose/v4` resolved the build failure. The image passed reload and origin compatibility tests, and the local Trivy scan reported zero HIGH or CRITICAL findings.
 
 I then switched to the stable `smallstep/certificates` 0.31.0 release, which included that change. CI passed the functional tests and both image scans and generated SBOMs for both images.
+
+## LinkedIn draft in Spanish · Pilot rollback
+
+¿Qué pasa si configuro un límite demasiado bajo y mi propio proxy empieza a rechazar visitas legítimas?
+
+En LureProxy, el sitio y las rutas señuelo comparten los límites de tráfico. Eso significa que una ráfaga de peticiones a /admin-old puede dejar sin capacidad a alguien que intenta abrir la página principal.
+
+Para probarlo en local, reduje los límites de Caddy y revisé los eventos guardados en SQLite. Encontré cuatro respuestas HTTP 429. Dos se debían a la frecuencia de las solicitudes y dos a la cantidad de solicitudes simultáneas.
+
+Después retiré la configuración temporal y recreé el contenedor con Docker Compose. La prueba comprobó que Caddy recuperó la configuración original y que el sitio y los tres señuelos seguían respondiendo por HTTPS con la misma autoridad certificadora local.
+
+Me queda una decisión de diseño para el piloto. ¿Cuánta capacidad conviene reservar para el sitio cuando los señuelos reciben una ráfaga de tráfico?
+
+La prueba usó un sitio de ejemplo en localhost. El siguiente paso es repetir el ensayo en un servidor limpio y verificar desde fuera que nadie pueda acceder directamente al origen por IPv4 o IPv6.
+
+https://github.com/7omm1/LureProxy
+
+#Ciberseguridad #Docker #DevOps
