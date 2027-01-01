@@ -2,3 +2,6 @@
 __pycache__/
 *.pyc
 /AGENTS.md
+
+# Personal Obsidian settings
+.obsidian/
