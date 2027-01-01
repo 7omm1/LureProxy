@@ -223,4 +223,18 @@ with sqlite3.connect(sys.argv[1]) as db:
         ("/admin-old", "pilot-concurrency"), ("/backup.zip", "pilot-rate"),
     ], rows
 PY
-echo 'Private origin integration passed.'
+# Roll back the temporary limits while keeping the original trust anchor.
+limited_id=$("${compose[@]}" ps -q proxy)
+"${compose[@]}" up -d --force-recreate --wait proxy
+restored_id=$("${compose[@]}" ps -q proxy)
+[[ -n "$limited_id" && -n "$restored_id" && "$limited_id" != "$restored_id" ]]
+python3 proxy/check_private_origin.py --network "$LUREPROXY_ORIGIN_NETWORK" \
+  --proxy "$restored_id" --origin "$origin"
+"${compose[@]}" exec -T proxy cat /etc/caddy/Caddyfile | cmp - proxy/Caddyfile.private-origin
+"${https[@]}" --fail --retry 10 --retry-delay 1 --retry-all-errors \
+  --output "$scratch/restored" "$url/"
+[[ "$(cat "$scratch/restored")" == 'LureProxy example origin' ]]
+for path in /admin-old /backup.zip /.env; do
+  "${https[@]}" --fail "$url$path" | grep -Fq 'The requested resource is unavailable.'
+done
+echo 'Private origin integration passed, including configuration rollback with the original CA.'
