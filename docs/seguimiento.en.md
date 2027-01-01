@@ -6,6 +6,19 @@
 
 The local demo for [v0.3.0 in preparation](release-v0.3.0.md) (Spanish) uses Docker Compose. The custom Caddy 2.11.9 build listens on `127.0.0.1`, forwards to an example origin, and serves three decoys: `/admin-old`, `/backup.zip`, and `/.env`. The local panel displays accesses and the block publisher is tested separately. Version references in each measurement describe the test when recorded.
 
+## Caddy reload versus recreation
+
+On January 1, 2027, the [local comparison](private-origin.md#measure-interruptions-during-proxy-replacement) at `e580b59` sampled each trial for at least five seconds. All six downloads completed. Recreation failed 188 of 258 new requests. All 252 probes succeeded across three SIGUSR1 reloads. Each changed the test header without a restart. The admin API remained disabled. Sampling may miss brief interruptions. Image upgrades still require a maintenance window.
+
+| Operation | Successes | Failures | Longest gap (ms) | Confirmation (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| recreate | 20 | 63 | 3892.7 | 4444.1 |
+| recreate | 22 | 61 | 3805.0 | 4415.1 |
+| recreate | 28 | 64 | 3459.1 | 4314.9 |
+| reload | 84 | 0 | 63.7 | 184.6 |
+| reload | 84 | 0 | 63.3 | 193.1 |
+| reload | 84 | 0 | 64.3 | 193.9 |
+
 ## Requests during proxy recreation
 
 On January 1, 2027, `LUREPROXY_TEST_RECREATE=1 bash tests/private-origin.sh` ran the [a5f15ef rehearsal](private-origin.md#measure-interruptions-during-proxy-replacement). The local origin delayed the final four bytes by three seconds. All three in-flight responses arrived intact. Each replacement passed Docker checks and HTTPS validation with the original CA.

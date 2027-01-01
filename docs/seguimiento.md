@@ -6,6 +6,19 @@
 
 La demo local de [v0.3.0 en preparación](release-v0.3.0.md) usa Docker Compose. La compilación propia de Caddy 2.11.9 escucha en `127.0.0.1`, reenvía tráfico a un origen de ejemplo y responde a tres señuelos: `/admin-old`, `/backup.zip` y `/.env`. El panel local permite consultar los accesos y el publicador de bloqueos se ensaya por separado. Las versiones indicadas en cada medición corresponden al momento en que se ejecutó.
 
+## Recarga de Caddy frente a recreación
+
+El 1 de enero de 2027 repetí el [ensayo local](private-origin.md#measure-interruptions-during-proxy-replacement) con `e580b59` y al menos cinco segundos por intento. Las seis descargas llegaron completas. Al recrear el proxy fallaron 188 de 258 solicitudes nuevas. Las tres recargas con SIGUSR1 cambiaron la cabecera de prueba sin reinicios y respondieron correctamente las 252 solicitudes. La API administrativa siguió desactivada. El muestreo no descarta interrupciones breves. La actualización de imagen sigue requiriendo una ventana de mantenimiento.
+
+| Operación | Éxitos | Fallos | Mayor intervalo (ms) | Confirmación (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| recreate | 20 | 63 | 3892.7 | 4444.1 |
+| recreate | 22 | 61 | 3805.0 | 4415.1 |
+| recreate | 28 | 64 | 3459.1 | 4314.9 |
+| reload | 84 | 0 | 63.7 | 184.6 |
+| reload | 84 | 0 | 63.3 | 193.1 |
+| reload | 84 | 0 | 64.3 | 193.9 |
+
 ## Solicitudes durante la recreación del proxy
 
 El 1 de enero de 2027 ejecuté `LUREPROXY_TEST_RECREATE=1 bash tests/private-origin.sh` con el [ensayo de a5f15ef](private-origin.md#measure-interruptions-during-proxy-replacement). El origen local esperó tres segundos antes de enviar los últimos cuatro bytes. Las tres respuestas en curso llegaron completas. Cada contenedor nuevo pasó los controles de Docker y HTTPS validó con la CA original.
