@@ -6,6 +6,10 @@
 
 The local demo for [v0.3.0 in preparation](release-v0.3.0.md) (Spanish) uses Docker Compose. The custom Caddy 2.11.9 build listens on `127.0.0.1`, forwards to an example origin, and serves three decoys: `/admin-old`, `/backup.zip`, and `/.env`. The local panel displays accesses and the block publisher is tested separately. Version references in each measurement describe the test when recorded.
 
+## Pilot container verification
+
+On January 1, 2027, all 31 Python tests and `bash tests/private-origin.sh` passed at `0c09311`. The [pilot checker](private-origin.md) verified Docker user, privileges, read-only root filesystem, unprivileged port threshold and CPU, memory and task limits before and after configuration rollback. The local example origin rehearsal leaves external IPv4 and IPv6 isolation unverified.
+
 ## Local pilot configuration rollback
 
 On January 1, 2027, `bash tests/private-origin.sh` (`7b2efc8`) passed with the example origin. Reduced limits yielded four 429 responses in SQLite, two each for rate and concurrency. Removing the override and recreating the proxy produced a different container ID and restored the original Caddyfile byte for byte. Docker topology checks passed. HTTPS requests to the origin and all three decoys validated against the initial local CA. Full deployment rollback on a clean host, external IPv4 and IPv6 isolation, and public certificate issuance remain unverified.

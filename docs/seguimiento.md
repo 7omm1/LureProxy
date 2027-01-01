@@ -6,6 +6,10 @@
 
 La demo local de [v0.3.0 en preparación](release-v0.3.0.md) usa Docker Compose. La compilación propia de Caddy 2.11.9 escucha en `127.0.0.1`, reenvía tráfico a un origen de ejemplo y responde a tres señuelos: `/admin-old`, `/backup.zip` y `/.env`. El panel local permite consultar los accesos y el publicador de bloqueos se ensaya por separado. Las versiones indicadas en cada medición corresponden al momento en que se ejecutó.
 
+## Verificación del contenedor del piloto
+
+El 1 de enero de 2027, con `0c09311`, pasaron las 31 pruebas de Python y `bash tests/private-origin.sh`. El [verificador](private-origin.md) comprobó en Docker el usuario, los privilegios, el sistema raíz de solo lectura, el puerto mínimo sin privilegios y los límites de CPU, memoria y tareas antes y después de revertir la configuración. El ensayo local con el origen de ejemplo no verifica el aislamiento externo por IPv4 e IPv6.
+
 ## Reversión local de la configuración del piloto
 
 El 1 de enero de 2027 pasó `bash tests/private-origin.sh` (`7b2efc8`) con el origen de ejemplo. Con límites reducidos se registraron cuatro respuestas 429 en SQLite, dos por tasa y dos por concurrencia. Al retirar la configuración temporal y recrear el proxy, cambiaron los ID de contenedor y el Caddyfile coincidió con el original. Se validaron la topología Docker, el origen y los tres señuelos con la CA local inicial. Quedan pendientes la reversión del despliegue en un host limpio, el aislamiento externo IPv4 e IPv6 y la emisión pública.
