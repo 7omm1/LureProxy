@@ -6,6 +6,10 @@
 
 La demo local de [v0.3.0 en preparación](release-v0.3.0.md) usa Docker Compose. La compilación propia de Caddy 2.11.9 escucha en `127.0.0.1`, reenvía tráfico a un origen de ejemplo y responde a tres señuelos: `/admin-old`, `/backup.zip` y `/.env`. El panel local permite consultar los accesos y el publicador de bloqueos se ensaya por separado. Las versiones indicadas en cada medición corresponden al momento en que se ejecutó.
 
+## Continuidad de sesión con VoluntMatch
+
+El 1 de enero de 2027 pasó el [ensayo local](private-origin.md#optional-voluntmatch-rehearsal) de `7564094` sobre LureProxy `ccce639` con VoluntMatch `e594671`. Antes y después de recrear solo el proxy, las seis rutas públicas devolvieron 200, los tres señuelos sirvieron su contenido y pasaron los controles de Docker. HTTPS validó con la CA original. Al reutilizar la cookie anónima de /contacto se recuperó el mismo token CSRF. Otra sesión recibió uno distinto. El origen siguió activo. Quedan pendientes el ensayo en un host limpio y la verificación externa.
+
 ## Verificación del contenedor del piloto
 
 El 1 de enero de 2027, con `0c09311`, pasaron las 31 pruebas de Python y `bash tests/private-origin.sh`. El [verificador](private-origin.md) comprobó en Docker el usuario, los privilegios, el sistema raíz de solo lectura, el puerto mínimo sin privilegios y los límites de CPU, memoria y tareas antes y después de revertir la configuración. El ensayo local con el origen de ejemplo no verifica el aislamiento externo por IPv4 e IPv6.

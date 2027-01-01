@@ -6,6 +6,10 @@
 
 The local demo for [v0.3.0 in preparation](release-v0.3.0.md) (Spanish) uses Docker Compose. The custom Caddy 2.11.9 build listens on `127.0.0.1`, forwards to an example origin, and serves three decoys: `/admin-old`, `/backup.zip`, and `/.env`. The local panel displays accesses and the block publisher is tested separately. Version references in each measurement describe the test when recorded.
 
+## VoluntMatch session continuity
+
+On January 1, 2027, the [local rehearsal](private-origin.md#optional-voluntmatch-rehearsal) added in `7564094` passed on LureProxy `ccce639` with VoluntMatch `e594671`. Before and after recreating only the proxy, six public routes returned 200, three decoys served their content and Docker checks passed. HTTPS validated with the original CA. Reusing the anonymous /contacto cookie recovered the same CSRF token. An independent session received a different token. The origin stayed up. A clean host rehearsal and external verification remain pending.
+
 ## Pilot container verification
 
 On January 1, 2027, all 31 Python tests and `bash tests/private-origin.sh` passed at `0c09311`. The [pilot checker](private-origin.md) verified Docker user, privileges, read-only root filesystem, unprivileged port threshold and CPU, memory and task limits before and after configuration rollback. The local example origin rehearsal leaves external IPv4 and IPv6 isolation unverified.
